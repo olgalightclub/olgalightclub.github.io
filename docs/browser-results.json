@@ -1,0 +1,29 @@
+{
+  "results": [
+    {
+      "route": "/tarotschool-model/",
+      "width": 390,
+      "legacyOverflow": "pre-existing protected file; reported for separate fix"
+    },
+    {
+      "width": 390,
+      "layout": "pass",
+      "menu": "pass",
+      "saveRemove": "pass",
+      "routes": "pass",
+      "console": "pass",
+      "consentReject": "pass"
+    },
+    {
+      "width": 1440,
+      "layout": "pass",
+      "menu": "pass",
+      "saveRemove": "pass",
+      "routes": "pass",
+      "console": "pass",
+      "consentReject": "pass"
+    }
+  ],
+  "consentAccept": "pass; original measurement ID, single loader",
+  "note": "Remote GA requests intercepted; ingestion not tested"
+}
