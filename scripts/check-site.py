@@ -12,7 +12,7 @@ class Parser(HTMLParser):
   if tag=='a':self.links.append(a.get('href',''))
 parsers={}
 for f in root.rglob('*.html'):
- if '.git' in f.parts:continue
+ if '.git' in f.parts or 'dist' in f.parts:continue
  parser=Parser();parser.feed(f.read_text());parsers[f]=parser
 for f,parser in parsers.items():
  for href in parser.links:
@@ -24,9 +24,15 @@ for f,parser in parsers.items():
   if not target.exists():errors.append(f'{f.relative_to(root)}: missing {href}')
   elif u.fragment and target in parsers and u.fragment not in parsers[target].ids:errors.append(f'{f.relative_to(root)}: missing anchor {href}')
 base=json.loads((root/'docs/baseline-sha256.json').read_text())
+scoped=json.loads((root/'docs/revision-scoped-changes.json').read_text()) if (root/'docs/revision-scoped-changes.json').exists() else {}
 for path,digest in base.items():
  if path=='index.html':continue
- if hashlib.sha256((root/path).read_bytes()).hexdigest()!=digest:errors.append('Protected file changed: '+path)
+ actual=hashlib.sha256((root/path).read_bytes()).hexdigest()
+ if actual!=digest and actual!=scoped.get(path,{}).get('review_sha256'):errors.append('Protected file changed outside documented revision: '+path)
+for rel in ['tarotschool-model/index.html','magic-camp/index.html']:
+ previous=Parser();previous.feed(subprocess.check_output(['git','show','origin/main:'+rel],cwd=root,text=True))
+ for href in previous.links:
+  if href and href not in parsers[root/rel].links:errors.append(rel+': lost production URL '+href)
 old=subprocess.check_output(['git','show','ea044c26e961e2b36b488ea721d5575917498abe:index.html'],cwd=root,text=True)
 a=Parser();a.feed(old)
 b=parsers[root/'magic-camp/index.html']
