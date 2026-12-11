@@ -1,14 +1,14 @@
 {
   "analytics-consent.js": {
-    "review_sha256": "2e1e7167098810671f795b50e38d4f9704f1dfb7dc12e30f8ae43cb7fb21735d",
-    "scope": "Consent controls, same GA ID and refusal contract"
+    "review_sha256": "8472ad6b8edde7df473d2091aa10f9d6f12c540d97bccbbdba66d890b61d6130",
+    "scope": "User-authorized legal package v2 installation: full policy, payment refund notice, consent text and documented cookie lifetime. Existing registration URLs and GA consent contract preserved."
   },
   "tarotschool-model/index.html": {
-    "review_sha256": "46566c4d6d0486152ad8ac9a92fd0bcb24fe9728197a0e2f57748fc0079e873b",
-    "scope": "SEO and footer only; all old registration routes retained"
+    "review_sha256": "0b80bfc10b387b9a697ad716cb781f7918a275d273cfcaf35428ed601f32ff19",
+    "scope": "User-authorized legal package v2 installation: full policy, payment refund notice, consent text and documented cookie lifetime. Existing registration URLs and GA consent contract preserved."
   },
   "privacy/index.html": {
-    "review_sha256": "a17c6654815e9f004315ef1072a76ccb9e0f33efb20d7accbf6071789c25087e",
-    "scope": "Original analytics notice retained; metadata and factual browser-storage section"
+    "review_sha256": "54e5231244179c9b352d667f26e43ebd2cf05d1415a068fede8593efa8423c5e",
+    "scope": "User-authorized legal package v2 installation: full policy, payment refund notice, consent text and documented cookie lifetime. Existing registration URLs and GA consent contract preserved."
   }
 }
