@@ -1,0 +1,14 @@
+{
+  "analytics-consent.js": {
+    "review_sha256": "2e1e7167098810671f795b50e38d4f9704f1dfb7dc12e30f8ae43cb7fb21735d",
+    "scope": "Consent controls, same GA ID and refusal contract"
+  },
+  "tarotschool-model/index.html": {
+    "review_sha256": "46566c4d6d0486152ad8ac9a92fd0bcb24fe9728197a0e2f57748fc0079e873b",
+    "scope": "SEO and footer only; all old registration routes retained"
+  },
+  "privacy/index.html": {
+    "review_sha256": "a17c6654815e9f004315ef1072a76ccb9e0f33efb20d7accbf6071789c25087e",
+    "scope": "Original analytics notice retained; metadata and factual browser-storage section"
+  }
+}
