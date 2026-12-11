@@ -12,7 +12,7 @@
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
-    window.gtag('config', measurementId);
+    window.gtag('config', measurementId, {cookie_expires: 63072000});
     var script = document.createElement('script');
     script.async = true;
     script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
@@ -49,7 +49,7 @@
     banner.id = 'analytics-consent-banner';
     banner.setAttribute('aria-label', 'Настройки аналитики');
     banner.style.cssText = 'position:fixed;bottom:16px;left:16px;right:16px;max-width:600px;margin:auto;z-index:99999;background:#fff;color:#172337;padding:18px 20px;border-radius:12px;box-shadow:0 5px 30px #0005;font:15px/1.5 Arial,sans-serif';
-    banner.innerHTML = '<p style="margin:0 0 12px">Google Analytics и его cookies включатся только с вашего согласия. Выбор сохраняется в памяти браузера. <a href="/privacy/#browser-storage">Cookies</a> · <a href="/privacy/">Конфиденциальность</a>.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" data-consent="accepted" style="background:#187a78;color:white;border:0;border-radius:6px;padding:10px 16px;cursor:pointer">Разрешить аналитику</button><button type="button" data-consent="rejected" style="background:#e8ecf0;color:#172337;border:0;border-radius:6px;padding:10px 16px;cursor:pointer">Отказаться</button></div>';
+    banner.innerHTML = '<p style="margin:0 0 12px">Мы используем cookies только для аналитики сайта, с вашего согласия. <a href="/cookies/">Политика cookies</a> · <a href="/privacy/">Конфиденциальность</a>.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" data-consent="accepted" style="background:#187a78;color:white;border:0;border-radius:6px;padding:10px 16px;cursor:pointer">Разрешить аналитику</button><button type="button" data-consent="rejected" style="background:#e8ecf0;color:#172337;border:0;border-radius:6px;padding:10px 16px;cursor:pointer">Отказаться</button></div>';
     banner.addEventListener('click', function (event) {
       var button = event.target.closest('[data-consent]');
       if (button) saveChoice(button.getAttribute('data-consent'));
