@@ -19,3 +19,8 @@ V1 contains Russian content, channel links rather than an automatic YouTube feed
 
 ## Deployment and rollback
 Merge this branch into the existing Pages source main without changing Pages settings, DNS or CNAME. Verify https://olgalightclub.com and the Tarot landing after the Pages deployment completes. Keep the original baseline ea044c26e961e2b36b488ea721d5575917498abe. If deployment causes a regression, revert the merge commit; do not delete historical route files.
+
+
+## Marina lessons and reference, 12 December 2026
+
+Imported the supplied reference catalogue and 78 images without redesigning the interface. Archive SHA256: 641a3bd751c6819c03f38bed50ef098f1f88bac23e442b76af302dbada98b23e. Added /marina-lessons/ with click-to-load YouTube G43dlH_JK30, reference link before the lesson, and next session 19 December 19:00 Moscow. Removed English duplicate paragraphs from Marina's profile as requested. Existing sales URL and consent code preserved. No paid recordings or private access URLs published. Rollback: 98c864e.
