@@ -1,0 +1,270 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Справочник по картам Таро Райдера-Уэйта-Смит Школы Таро Марины Мустафы."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F6B54'/%3E%3Cpath d='M16 6l3 10-3 10-3-10z' fill='%23F6E6B8'/%3E%3C/svg%3E"><script defer src="/analytics-consent.js"></script><link rel="canonical" href="https://olgalightclub.com/spravochnik/"><title>Интерактивный справочник Таро | Школа Таро Марины Мустафы</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap&subset=cyrillic">
+<style>/* Макет: одна колонка до 44rem, крупные тап-зоны, раскрывающиеся разделы. Один светлый вид намеренно. */
+:root{--bg:#FAF6EC;--surface:#FFFDF7;--ink:#1F2A26;--muted:#4F5C56;--emerald:#0F6B54;--emerald-d:#0A4D3C;--emerald-t:#E3F0EA;--gold:#B8964E;--line:#E4DCC6;--mark:#F6E6B8;--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));overflow-wrap:anywhere}
+#app{max-width:44rem;margin:0 auto}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:2.3rem}h2{font-size:1.6rem;margin-top:2rem}h3{font-size:1.25rem}
+h1:focus{outline:none}
+p{margin:.6em 0}
+a{color:var(--emerald-d);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--emerald);outline-offset:2px;border-radius:4px}
+.topbar{display:flex;justify-content:space-between;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--gold);margin-bottom:20px}
+.topbar{flex-wrap:wrap}.topbar a:last-child{white-space:nowrap;overflow-wrap:normal}.topbar a{font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.sub{font-family:var(--serif);font-size:1.3rem;color:var(--muted);margin:.3em 0 0}
+.lead{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:10px;border:1.5px solid var(--emerald);background:var(--surface);color:var(--emerald-d);font:600 1rem var(--sans);cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--emerald-t)}
+.btn.primary{background:var(--emerald);color:#fff}.btn.primary:hover{background:var(--emerald-d)}
+.btn[aria-pressed="true"]{background:var(--emerald-t)}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.search{width:100%;min-height:52px;padding:10px 14px;font:1rem var(--sans);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:10px}
+.search:focus{border-color:var(--emerald)}
+label.lbl{display:block;font-weight:600;margin:1.4rem 0 .4rem}
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:10px;margin-top:.5rem}
+.module{display:flex;flex-direction:column;gap:2px;padding:12px 14px;min-height:56px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-decoration:none}
+.module:hover{border-color:var(--emerald)}
+.module b{font-weight:600}.module span{color:var(--muted);font-size:.9rem}
+.list{list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;min-height:56px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-decoration:none}
+a.item:hover{border-color:var(--emerald)}
+.item .n{display:block;color:var(--muted);font-size:.88rem}
+.item.soon{background:transparent;color:var(--muted)}
+.badge{flex:none;font-size:.82rem;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.badge.ok{color:var(--emerald-d);border-color:var(--emerald);background:var(--emerald-t)}
+.empty{padding:14px;border:1px dashed var(--gold);border-radius:10px;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:.8rem 0}
+.chip{padding:4px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:.92rem}
+.chip.status{background:var(--mark);border-color:var(--gold)}
+.essence{font-family:var(--serif);font-size:1.45rem;line-height:1.35;margin:1rem 0;padding-left:14px;border-left:2px solid var(--gold)}
+.kw{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kw>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.kw h2{font-size:1.15rem;margin:0 0 .4rem;font-family:var(--sans);font-weight:600}
+.kw ul{margin:0;padding-left:1.1em}
+@media(max-width:34rem){.kw{grid-template-columns:1fr}h1{font-size:2rem}}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-top:10px}
+summary{cursor:pointer;min-height:52px;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.4rem;color:var(--emerald);line-height:1}
+details[open]>summary::after{content:"\2212"}
+.body{padding:0 14px 14px}
+.body h3{font-family:var(--sans);font-size:1rem;font-weight:600;margin-top:1rem;color:var(--emerald-d)}
+.tbd{background:var(--mark);color:var(--ink);padding:0 4px;border-radius:4px;font-weight:500}
+fieldset{border:0;margin:1rem 0 0;padding:0;min-width:0}
+legend{font-weight:600;padding:0;margin-bottom:6px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;min-height:48px;margin-top:6px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+.opt input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--emerald);flex:none}
+.opt.right{border-color:var(--emerald);background:var(--emerald-t)}
+.opt.chosen-wrong{border-style:dashed;border-color:var(--gold);background:var(--mark)}
+.result{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.timer{font:600 2.4rem var(--sans);font-variant-numeric:tabular-nums;margin:.4rem 0}
+.rel{display:flex;flex-direction:column;gap:2px}
+.note{color:var(--muted);font-size:.95rem}
+.sources{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--gold);font-size:.92rem;color:var(--muted)}
+.sources ul{padding-left:1.1em;margin:.4rem 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){.btn,.item,.module{transition:background .15s,border-color .15s}}
+
+.tabs{margin:.6rem 0}.tabs .btn{min-height:44px;padding:6px 14px}
+.grid{list-style:none;margin:1rem 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:6px;height:100%;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:.92rem}
+.tile:hover{border-color:var(--emerald)}
+.tile img{width:100%;height:auto;aspect-ratio:360/626;object-fit:contain;background:var(--bg);border-radius:4px}
+.tn{min-height:2.6em;overflow-wrap:break-word}
+.big{margin:1rem 0;text-align:center}.big img{width:100%;max-width:26rem;height:auto;border:1px solid var(--line);border-radius:6px}
+
+.tabs{margin:.8rem 0}.field h2{font-size:1.35rem;margin-top:1.4rem}.pager{justify-content:space-between;margin-top:1.5rem}footer.sources .btn.small{min-height:44px;padding:6px 12px;font-size:.9rem}
+</style>
+</head><body><div id="app"></div>
+<script id="data" type="application/json">{"site": true, "registry": [{"id": "major-00", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "0", "name_ru": "Шут", "name_en": "The Fool", "aliases": ["0", "дурак", "шут", "Fool"]}, {"id": "major-01", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "I", "name_ru": "Маг", "name_en": "The Magician", "aliases": ["1", "фокусник", "Magician"]}, {"id": "major-02", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "II", "name_ru": "Верховная Жрица", "name_en": "The High Priestess", "aliases": ["2", "жрица", "папесса", "High Priestess"]}, {"id": "major-03", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "III", "name_ru": "Императрица", "name_en": "The Empress", "aliases": ["3", "Empress"]}, {"id": "major-04", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "IV", "name_ru": "Император", "name_en": "The Emperor", "aliases": ["4", "Emperor"]}, {"id": "major-05", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "V", "name_ru": "Иерофант", "name_en": "The Hierophant", "aliases": ["5", "верховный жрец", "Hierophant"]}, {"id": "major-06", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "VI", "name_ru": "Влюблённые", "name_en": "The Lovers", "aliases": ["6", "любовники", "Lovers"]}, {"id": "major-07", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "VII", "name_ru": "Колесница", "name_en": "The Chariot", "aliases": ["7", "Chariot"]}, {"id": "major-08", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "VIII", "name_ru": "Сила", "name_en": "Strength", "aliases": ["8"]}, {"id": "major-09", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "IX", "name_ru": "Отшельник", "name_en": "The Hermit", "aliases": ["9", "Hermit"]}, {"id": "major-10", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "X", "name_ru": "Колесо Фортуны", "name_en": "Wheel of Fortune", "aliases": ["10"]}, {"id": "major-11", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XI", "name_ru": "Справедливость", "name_en": "Justice", "aliases": ["11", "Правосудие", "справедливость"]}, {"id": "major-12", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XII", "name_ru": "Повешенный", "name_en": "The Hanged Man", "aliases": ["12", "Hanged Man"]}, {"id": "major-13", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XIII", "name_ru": "Смерть", "name_en": "Death", "aliases": ["13"]}, {"id": "major-14", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XIV", "name_ru": "Умеренность", "name_en": "Temperance", "aliases": ["14"]}, {"id": "major-15", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XV", "name_ru": "Дьявол", "name_en": "The Devil", "aliases": ["15", "Devil"]}, {"id": "major-16", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XVI", "name_ru": "Башня", "name_en": "The Tower", "aliases": ["16", "Tower"]}, {"id": "major-17", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XVII", "name_ru": "Звезда", "name_en": "The Star", "aliases": ["17", "Star"]}, {"id": "major-18", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XVIII", "name_ru": "Луна", "name_en": "The Moon", "aliases": ["18", "Moon"]}, {"id": "major-19", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XIX", "name_ru": "Солнце", "name_en": "The Sun", "aliases": ["19", "Sun"]}, {"id": "major-20", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XX", "name_ru": "Суд", "name_en": "Judgement", "aliases": ["20", "страшный суд", "judgment"]}, {"id": "major-21", "module": 1, "arcana": "Старший аркан", "suit": null, "number": "XXI", "name_ru": "Мир", "name_en": "The World", "aliases": ["21", "вселенная", "World"]}, {"id": "wands-01", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": "1", "name_ru": "Туз Жезлов", "name_en": "Ace of Wands", "aliases": ["1 Жезлов", "один Жезлов", "1 of Wands"]}, {"id": "wands-02", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": "2", "name_ru": "Двойка Жезлов", "name_en": "Two of Wands", "aliases": ["2 Жезлов", "два Жезлов", "2 of Wands"]}, {"id": "wands-03", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": "3", "name_ru": "Тройка Жезлов", "name_en": "Three of Wands", "aliases": ["3 Жезлов", "три Жезлов", "3 of Wands"]}, {"id": "wands-04", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": "4", "name_ru": "Четвёрка Жезлов", "name_en": "Four of Wands", "aliases": ["4 Жезлов", "четыре Жезлов", "4 of Wands"]}, {"id": "wands-05", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": "5", "name_ru": "Пятёрка Жезлов", "name_en": "Five of Wands", "aliases": ["5 Жезлов", "пять Жезлов", "5 of Wands"]}, {"id": "wands-06", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": "6", "name_ru": "Шестёрка Жезлов", "name_en": "Six of Wands", "aliases": ["6 Жезлов", "шесть Жезлов", "6 of Wands"]}, {"id": "wands-07", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": "7", "name_ru": "Семёрка Жезлов", "name_en": "Seven of Wands", "aliases": ["7 Жезлов", "семь Жезлов", "7 of Wands"]}, {"id": "wands-08", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": "8", "name_ru": "Восьмёрка Жезлов", "name_en": "Eight of Wands", "aliases": ["8 Жезлов", "восемь Жезлов", "8 of Wands"]}, {"id": "wands-09", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": "9", "name_ru": "Девятка Жезлов", "name_en": "Nine of Wands", "aliases": ["9 Жезлов", "девять Жезлов", "9 of Wands"]}, {"id": "wands-10", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": "10", "name_ru": "Десятка Жезлов", "name_en": "Ten of Wands", "aliases": ["10 Жезлов", "десять Жезлов", "10 of Wands"]}, {"id": "wands-page", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": null, "name_ru": "Паж Жезлов", "name_en": "Page of Wands", "aliases": []}, {"id": "wands-knight", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": null, "name_ru": "Рыцарь Жезлов", "name_en": "Knight of Wands", "aliases": []}, {"id": "wands-queen", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": null, "name_ru": "Королева Жезлов", "name_en": "Queen of Wands", "aliases": []}, {"id": "wands-king", "module": 2, "arcana": "Младший аркан", "suit": "Жезлы", "number": null, "name_ru": "Король Жезлов", "name_en": "King of Wands", "aliases": []}, {"id": "cups-01", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": "1", "name_ru": "Туз Кубков", "name_en": "Ace of Cups", "aliases": ["1 Кубков", "один Кубков", "1 of Cups"]}, {"id": "cups-02", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": "2", "name_ru": "Двойка Кубков", "name_en": "Two of Cups", "aliases": ["2 Кубков", "два Кубков", "2 of Cups"]}, {"id": "cups-03", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": "3", "name_ru": "Тройка Кубков", "name_en": "Three of Cups", "aliases": ["3 Кубков", "три Кубков", "3 of Cups"]}, {"id": "cups-04", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": "4", "name_ru": "Четвёрка Кубков", "name_en": "Four of Cups", "aliases": ["4 Кубков", "четыре Кубков", "4 of Cups"]}, {"id": "cups-05", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": "5", "name_ru": "Пятёрка Кубков", "name_en": "Five of Cups", "aliases": ["5 Кубков", "пять Кубков", "5 of Cups"]}, {"id": "cups-06", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": "6", "name_ru": "Шестёрка Кубков", "name_en": "Six of Cups", "aliases": ["6 Кубков", "шесть Кубков", "6 of Cups"]}, {"id": "cups-07", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": "7", "name_ru": "Семёрка Кубков", "name_en": "Seven of Cups", "aliases": ["7 Кубков", "семь Кубков", "7 of Cups"]}, {"id": "cups-08", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": "8", "name_ru": "Восьмёрка Кубков", "name_en": "Eight of Cups", "aliases": ["8 Кубков", "восемь Кубков", "8 of Cups"]}, {"id": "cups-09", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": "9", "name_ru": "Девятка Кубков", "name_en": "Nine of Cups", "aliases": ["9 Кубков", "девять Кубков", "9 of Cups"]}, {"id": "cups-10", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": "10", "name_ru": "Десятка Кубков", "name_en": "Ten of Cups", "aliases": ["10 Кубков", "десять Кубков", "10 of Cups"]}, {"id": "cups-page", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": null, "name_ru": "Паж Кубков", "name_en": "Page of Cups", "aliases": []}, {"id": "cups-knight", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": null, "name_ru": "Рыцарь Кубков", "name_en": "Knight of Cups", "aliases": []}, {"id": "cups-queen", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": null, "name_ru": "Королева Кубков", "name_en": "Queen of Cups", "aliases": []}, {"id": "cups-king", "module": 3, "arcana": "Младший аркан", "suit": "Кубки", "number": null, "name_ru": "Король Кубков", "name_en": "King of Cups", "aliases": []}, {"id": "swords-01", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": "1", "name_ru": "Туз Мечей", "name_en": "Ace of Swords", "aliases": ["1 Мечей", "один Мечей", "1 of Swords"]}, {"id": "swords-02", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": "2", "name_ru": "Двойка Мечей", "name_en": "Two of Swords", "aliases": ["2 Мечей", "два Мечей", "2 of Swords"]}, {"id": "swords-03", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": "3", "name_ru": "Тройка Мечей", "name_en": "Three of Swords", "aliases": ["3 Мечей", "три Мечей", "3 of Swords"]}, {"id": "swords-04", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": "4", "name_ru": "Четвёрка Мечей", "name_en": "Four of Swords", "aliases": ["4 Мечей", "четыре Мечей", "4 of Swords"]}, {"id": "swords-05", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": "5", "name_ru": "Пятёрка Мечей", "name_en": "Five of Swords", "aliases": ["5 Мечей", "пять Мечей", "5 of Swords"]}, {"id": "swords-06", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": "6", "name_ru": "Шестёрка Мечей", "name_en": "Six of Swords", "aliases": ["6 Мечей", "шесть Мечей", "6 of Swords"]}, {"id": "swords-07", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": "7", "name_ru": "Семёрка Мечей", "name_en": "Seven of Swords", "aliases": ["7 Мечей", "семь Мечей", "7 of Swords"]}, {"id": "swords-08", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": "8", "name_ru": "Восьмёрка Мечей", "name_en": "Eight of Swords", "aliases": ["8 Мечей", "восемь Мечей", "8 of Swords"]}, {"id": "swords-09", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": "9", "name_ru": "Девятка Мечей", "name_en": "Nine of Swords", "aliases": ["9 Мечей", "девять Мечей", "9 of Swords"]}, {"id": "swords-10", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": "10", "name_ru": "Десятка Мечей", "name_en": "Ten of Swords", "aliases": ["10 Мечей", "десять Мечей", "10 of Swords"]}, {"id": "swords-page", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": null, "name_ru": "Паж Мечей", "name_en": "Page of Swords", "aliases": []}, {"id": "swords-knight", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": null, "name_ru": "Рыцарь Мечей", "name_en": "Knight of Swords", "aliases": []}, {"id": "swords-queen", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": null, "name_ru": "Королева Мечей", "name_en": "Queen of Swords", "aliases": []}, {"id": "swords-king", "module": 4, "arcana": "Младший аркан", "suit": "Мечи", "number": null, "name_ru": "Король Мечей", "name_en": "King of Swords", "aliases": []}, {"id": "pentacles-01", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": "1", "name_ru": "Туз Пентаклей", "name_en": "Ace of Pentacles", "aliases": ["1 Пентаклей", "один Пентаклей", "1 of Pentacles"]}, {"id": "pentacles-02", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": "2", "name_ru": "Двойка Пентаклей", "name_en": "Two of Pentacles", "aliases": ["2 Пентаклей", "два Пентаклей", "2 of Pentacles"]}, {"id": "pentacles-03", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": "3", "name_ru": "Тройка Пентаклей", "name_en": "Three of Pentacles", "aliases": ["3 Пентаклей", "три Пентаклей", "3 of Pentacles"]}, {"id": "pentacles-04", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": "4", "name_ru": "Четвёрка Пентаклей", "name_en": "Four of Pentacles", "aliases": ["4 Пентаклей", "четыре Пентаклей", "4 of Pentacles"]}, {"id": "pentacles-05", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": "5", "name_ru": "Пятёрка Пентаклей", "name_en": "Five of Pentacles", "aliases": ["5 Пентаклей", "пять Пентаклей", "5 of Pentacles"]}, {"id": "pentacles-06", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": "6", "name_ru": "Шестёрка Пентаклей", "name_en": "Six of Pentacles", "aliases": ["6 Пентаклей", "шесть Пентаклей", "6 of Pentacles"]}, {"id": "pentacles-07", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": "7", "name_ru": "Семёрка Пентаклей", "name_en": "Seven of Pentacles", "aliases": ["7 Пентаклей", "семь Пентаклей", "7 of Pentacles"]}, {"id": "pentacles-08", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": "8", "name_ru": "Восьмёрка Пентаклей", "name_en": "Eight of Pentacles", "aliases": ["8 Пентаклей", "восемь Пентаклей", "8 of Pentacles"]}, {"id": "pentacles-09", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": "9", "name_ru": "Девятка Пентаклей", "name_en": "Nine of Pentacles", "aliases": ["9 Пентаклей", "девять Пентаклей", "9 of Pentacles"]}, {"id": "pentacles-10", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": "10", "name_ru": "Десятка Пентаклей", "name_en": "Ten of Pentacles", "aliases": ["10 Пентаклей", "десять Пентаклей", "10 of Pentacles"]}, {"id": "pentacles-page", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": null, "name_ru": "Паж Пентаклей", "name_en": "Page of Pentacles", "aliases": []}, {"id": "pentacles-knight", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": null, "name_ru": "Рыцарь Пентаклей", "name_en": "Knight of Pentacles", "aliases": []}, {"id": "pentacles-queen", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": null, "name_ru": "Королева Пентаклей", "name_en": "Queen of Pentacles", "aliases": []}, {"id": "pentacles-king", "module": 5, "arcana": "Младший аркан", "suit": "Пентакли", "number": null, "name_ru": "Король Пентаклей", "name_en": "King of Pentacles", "aliases": []}], "texts": {"major-00": {"symbols": "путник у обрыва, собака.", "keywords": "начало, свобода.", "resource": "открытость новому.", "shadow": "беспечность.", "practice": "Сделайте пробный шаг с учётом риска."}, "major-01": {"symbols": "стол с четырьмя мастями, поднятый жезл.", "keywords": "воля, мастерство.", "resource": "использование ресурсов.", "shadow": "манипуляция.", "practice": "Определите доступные инструменты."}, "major-02": {"symbols": "две колонны, свиток.", "keywords": "интуиция, тайна.", "resource": "наблюдение.", "shadow": "пассивность.", "practice": "Отделите внутреннее ощущение от предположений."}, "major-03": {"symbols": "пшеница, венец звёзд.", "keywords": "созидание, плодородие.", "resource": "забота и рост.", "shadow": "избыточная опека.", "practice": "Создайте условия для развития."}, "major-04": {"symbols": "каменный трон, бараны.", "keywords": "структура, власть.", "resource": "границы и порядок.", "shadow": "жёсткий контроль.", "practice": "Установите правила и сроки."}, "major-05": {"symbols": "ключи, ученики.", "keywords": "традиция, обучение.", "resource": "наставничество.", "shadow": "догматизм.", "practice": "Найдите подходящий метод."}, "major-06": {"symbols": "пара под ангелом.", "keywords": "выбор, союз.", "resource": "согласованность ценностей.", "shadow": "нерешительность.", "practice": "Выберите согласно своим ценностям."}, "major-07": {"symbols": "возничий, два сфинкса.", "keywords": "направление, движение.", "resource": "самодисциплина.", "shadow": "форсирование.", "practice": "Согласуйте противоречивые цели."}, "major-08": {"symbols": "женщина и лев.", "keywords": "мужество, мягкая власть.", "resource": "саморегуляция.", "shadow": "подавление.", "practice": "Направьте импульс конструктивно."}, "major-09": {"symbols": "фонарь, посох.", "keywords": "поиск, уединение.", "resource": "внутренняя ясность.", "shadow": "изоляция.", "practice": "Выделите время для анализа."}, "major-10": {"symbols": "колесо, крылатые фигуры.", "keywords": "циклы, перемены.", "resource": "адаптация.", "shadow": "фатализм.", "practice": "Различите управляемое и случайное."}, "major-11": {"symbols": "весы и меч.", "keywords": "ответственность, баланс.", "resource": "объективность.", "shadow": "осудительность.", "practice": "Оцените последствия выбора."}, "major-12": {"symbols": "подвешенная фигура, нимб.", "keywords": "пауза, иной взгляд.", "resource": "переосмысление.", "shadow": "застревание.", "practice": "Рассмотрите обратную перспективу."}, "major-13": {"symbols": "всадник, восход.", "keywords": "завершение, переход.", "resource": "освобождение.", "shadow": "сопротивление переменам.", "practice": "Закройте исчерпанный этап."}, "major-14": {"symbols": "ангел переливает воду.", "keywords": "сочетание, мера.", "resource": "согласование.", "shadow": "крайности.", "practice": "Подберите устойчивый темп."}, "major-15": {"symbols": "цепи, две фигуры.", "keywords": "привязанность, искушение.", "resource": "осознание зависимости.", "shadow": "компульсивность.", "practice": "Назовите ограничивающую привычку."}, "major-16": {"symbols": "молния, падающая корона.", "keywords": "разрушение старого.", "resource": "освобождение от иллюзий.", "shadow": "хаос.", "practice": "Пересмотрите ненадёжную основу."}, "major-17": {"symbols": "женщина с сосудами, звёзды.", "keywords": "надежда, обновление.", "resource": "вдохновение.", "shadow": "пассивное ожидание.", "practice": "Переведите надежду в план."}, "major-18": {"symbols": "башни, собака, волк, рак.", "keywords": "неясность, воображение.", "resource": "чувствительность.", "shadow": "страхи и проекции.", "practice": "Проверьте факты."}, "major-19": {"symbols": "ребёнок, конь, подсолнухи.", "keywords": "ясность, радость.", "resource": "открытость.", "shadow": "самоуверенность.", "practice": "Сформулируйте видимый результат."}, "major-20": {"symbols": "ангел с трубой, восстающие фигуры.", "keywords": "пробуждение, пересмотр.", "resource": "новое решение.", "shadow": "самоосуждение.", "practice": "Извлеките урок из прошлого."}, "major-21": {"symbols": "фигура в венке.", "keywords": "целостность, завершение.", "resource": "интеграция.", "shadow": "незавершённость.", "practice": "Зафиксируйте итог и следующий цикл."}, "wands-01": {"symbols": "рука с прорастающим жезлом.", "keywords": "импульс, идея.", "resource": "инициатива.", "shadow": "угасание интереса.", "practice": "Начните конкретное действие."}, "wands-02": {"symbols": "человек с глобусом.", "keywords": "планирование, выбор.", "resource": "стратегия.", "shadow": "страх выхода.", "practice": "Сравните два направления."}, "wands-03": {"symbols": "фигура смотрит на корабли.", "keywords": "расширение, перспективы.", "resource": "дальновидность.", "shadow": "нетерпение.", "practice": "Определите следующий рынок или горизонт."}, "wands-04": {"symbols": "гирлянда на жезлах.", "keywords": "праздник, опора.", "resource": "общность.", "shadow": "зависимость от одобрения.", "practice": "Закрепите промежуточный успех."}, "wands-05": {"symbols": "пять спорящих фигур.", "keywords": "конкуренция, трение.", "resource": "тренировка навыков.", "shadow": "суета.", "practice": "Установите правила взаимодействия."}, "wands-06": {"symbols": "всадник с венком.", "keywords": "признание, победа.", "resource": "уверенность.", "shadow": "тщеславие.", "practice": "Сделайте результат заметным."}, "wands-07": {"symbols": "фигура защищает высоту.", "keywords": "защита позиции.", "resource": "стойкость.", "shadow": "оборонительность.", "practice": "Определите важную границу."}, "wands-08": {"symbols": "летящие жезлы.", "keywords": "скорость, новости.", "resource": "динамика.", "shadow": "поспешность.", "practice": "Устраните задержку."}, "wands-09": {"symbols": "раненый страж.", "keywords": "выносливость.", "resource": "опыт.", "shadow": "настороженность.", "practice": "Защитите ресурс и восстановитесь."}, "wands-10": {"symbols": "человек несёт связку.", "keywords": "нагрузка, обязательства.", "resource": "ответственность.", "shadow": "перегрузка.", "practice": "Делегируйте лишнее."}, "wands-page": {"symbols": "юноша рассматривает жезл.", "keywords": "интерес, исследование.", "resource": "любознательность.", "shadow": "непостоянство.", "practice": "Проведите небольшой эксперимент."}, "wands-knight": {"symbols": "всадник в движении.", "keywords": "энтузиазм, рывок.", "resource": "смелость.", "shadow": "импульсивность.", "practice": "Ограничьте риск действия."}, "wands-queen": {"symbols": "подсолнух, чёрная кошка.", "keywords": "харизма, самостоятельность.", "resource": "уверенность.", "shadow": "ревность.", "practice": "Проявите инициативу без сравнения."}, "wands-king": {"symbols": "трон с саламандрами.", "keywords": "видение, лидерство.", "resource": "вдохновение команды.", "shadow": "авторитарность.", "practice": "Задайте направление и делегируйте."}, "cups-01": {"symbols": "чаша с потоками, голубь.", "keywords": "чувства, открытость.", "resource": "эмпатия.", "shadow": "эмоциональное переполнение.", "practice": "Назовите желаемое состояние."}, "cups-02": {"symbols": "пара обменивается чашами.", "keywords": "взаимность, союз.", "resource": "сотрудничество.", "shadow": "созависимость.", "practice": "Согласуйте ожидания."}, "cups-03": {"symbols": "три танцующие фигуры.", "keywords": "дружба, радость.", "resource": "поддержка.", "shadow": "излишества.", "practice": "Найдите круг единомышленников."}, "cups-04": {"symbols": "сидящий человек и предложенная чаша.", "keywords": "переоценка, скука.", "resource": "разборчивость.", "shadow": "апатия.", "practice": "Заметьте отвергнутую возможность."}, "cups-05": {"symbols": "три опрокинутые чаши.", "keywords": "утрата, сожаление.", "resource": "проживание потери.", "shadow": "фиксация на прошлом.", "practice": "Найдите оставшиеся ресурсы."}, "cups-06": {"symbols": "дети и чаши с цветами.", "keywords": "память, детство.", "resource": "теплота.", "shadow": "идеализация прошлого.", "practice": "Возьмите полезный опыт."}, "cups-07": {"symbols": "чаши с видениями.", "keywords": "варианты, фантазии.", "resource": "воображение.", "shadow": "иллюзии.", "practice": "Проверьте реалистичность вариантов."}, "cups-08": {"symbols": "уходящая фигура.", "keywords": "поиск смысла, уход.", "resource": "готовность отпустить.", "shadow": "избегание.", "practice": "Определите что перестало служить цели."}, "cups-09": {"symbols": "человек перед девятью чашами.", "keywords": "удовлетворение.", "resource": "умение радоваться.", "shadow": "самодовольство.", "practice": "Определите критерий достаточности."}, "cups-10": {"symbols": "семья под радугой чаш.", "keywords": "гармония, общность.", "resource": "принадлежность.", "shadow": "идеализация семьи.", "practice": "Согласуйте общее видение."}, "cups-page": {"symbols": "рыба в чаше.", "keywords": "чувствительность, послание.", "resource": "творческая открытость.", "shadow": "наивность.", "practice": "Исследуйте новое чувство."}, "cups-knight": {"symbols": "всадник с чашей.", "keywords": "идеал, предложение.", "resource": "воодушевление.", "shadow": "романтизация.", "practice": "Сопоставьте обещание с действием."}, "cups-queen": {"symbols": "закрытая чаша у воды.", "keywords": "сочувствие, глубина.", "resource": "эмоциональная чуткость.", "shadow": "растворение в других.", "practice": "Сохраните собственные границы."}, "cups-king": {"symbols": "трон среди воды.", "keywords": "эмоциональная зрелость.", "resource": "спокойствие.", "shadow": "скрытый контроль.", "practice": "Выберите взвешенную реакцию."}, "swords-01": {"symbols": "меч с короной.", "keywords": "ясность, решение.", "resource": "различение.", "shadow": "резкость.", "practice": "Сформулируйте точный вопрос."}, "swords-02": {"symbols": "женщина с повязкой и мечами.", "keywords": "дилемма, пауза.", "resource": "взвешивание.", "shadow": "избегание выбора.", "practice": "Соберите недостающие факты."}, "swords-03": {"symbols": "сердце пронзённое мечами.", "keywords": "боль, разочарование.", "resource": "признание правды.", "shadow": "зацикленность.", "practice": "Отделите событие от интерпретации."}, "swords-04": {"symbols": "лежащая фигура в храме.", "keywords": "отдых, восстановление.", "resource": "пауза.", "shadow": "застой.", "practice": "Выделите время без решений."}, "swords-05": {"symbols": "победитель и уходящие люди.", "keywords": "конфликт, цена победы.", "resource": "осознание последствий.", "shadow": "унижение.", "practice": "Оцените цену спора."}, "swords-06": {"symbols": "лодка с мечами.", "keywords": "переход, дистанция.", "resource": "постепенное движение.", "shadow": "бегство.", "practice": "Составьте план перехода."}, "swords-07": {"symbols": "фигура уносит мечи.", "keywords": "стратегия, скрытность.", "resource": "изобретательность.", "shadow": "обман.", "practice": "Проверьте этичность плана."}, "swords-08": {"symbols": "связанная фигура среди мечей.", "keywords": "ограничения, бессилие.", "resource": "осознание рамок.", "shadow": "самоограничение.", "practice": "Найдите доступный выбор."}, "swords-09": {"symbols": "человек на кровати.", "keywords": "тревога, переживания.", "resource": "распознавание страхов.", "shadow": "руминация.", "practice": "Отделите вероятность от страха."}, "swords-10": {"symbols": "лежащая фигура, рассвет.", "keywords": "конец кризиса.", "resource": "принятие завершения.", "shadow": "катастрофизация.", "practice": "Закройте неработающий сценарий."}, "swords-page": {"symbols": "юноша с поднятым мечом.", "keywords": "наблюдение, вопросы.", "resource": "критическое мышление.", "shadow": "подозрительность.", "practice": "Проверьте информацию."}, "swords-knight": {"symbols": "всадник с мечом.", "keywords": "решительность, скорость.", "resource": "фокус.", "shadow": "агрессивность.", "practice": "Проверьте последствия рывка."}, "swords-queen": {"symbols": "меч и протянутая рука.", "keywords": "независимость, честность.", "resource": "ясные границы.", "shadow": "холодность.", "practice": "Выразите позицию уважительно."}, "swords-king": {"symbols": "меч и трон.", "keywords": "логика, закон.", "resource": "беспристрастность.", "shadow": "жёсткость.", "practice": "Установите критерии решения."}, "pentacles-01": {"symbols": "рука с монетой, сад.", "keywords": "материальная возможность.", "resource": "практический старт.", "shadow": "упущенный шанс.", "practice": "Определите первый ресурс."}, "pentacles-02": {"symbols": "жонглёр, петля бесконечности.", "keywords": "баланс, гибкость.", "resource": "адаптация.", "shadow": "хаотичность.", "practice": "Распределите время и деньги."}, "pentacles-03": {"symbols": "мастер в храме.", "keywords": "ремесло, сотрудничество.", "resource": "компетентность.", "shadow": "несогласованность.", "practice": "Распределите роли."}, "pentacles-04": {"symbols": "фигура удерживает монеты.", "keywords": "сохранение, безопасность.", "resource": "бережливость.", "shadow": "скупость.", "practice": "Различите резерв и страх потери."}, "pentacles-05": {"symbols": "двое у освещённого окна.", "keywords": "нехватка, трудности.", "resource": "поиск поддержки.", "shadow": "изоляция.", "practice": "Определите доступную помощь."}, "pentacles-06": {"symbols": "весы, раздача монет.", "keywords": "обмен, помощь.", "resource": "щедрость.", "shadow": "неравенство.", "practice": "Согласуйте условия обмена."}, "pentacles-07": {"symbols": "садовник смотрит на урожай.", "keywords": "терпение, оценка.", "resource": "долгосрочность.", "shadow": "бесплодное ожидание.", "practice": "Проверьте отдачу вложений."}, "pentacles-08": {"symbols": "ремесленник чеканит монеты.", "keywords": "обучение, труд.", "resource": "мастерство.", "shadow": "перфекционизм.", "practice": "Выберите навык для регулярной практики."}, "pentacles-09": {"symbols": "женщина в саду с птицей.", "keywords": "самостоятельность, достаток.", "resource": "автономия.", "shadow": "изоляция в комфорте.", "practice": "Определите личный стандарт достатка."}, "pentacles-10": {"symbols": "семья под аркой.", "keywords": "наследие, устойчивость.", "resource": "долгосрочная опора.", "shadow": "зависимость от статуса.", "practice": "Создайте систему сохранения результата."}, "pentacles-page": {"symbols": "юноша рассматривает монету.", "keywords": "учёба, возможность.", "resource": "практичность.", "shadow": "откладывание.", "practice": "Составьте план освоения навыка."}, "pentacles-knight": {"symbols": "неподвижный конь, монета.", "keywords": "надёжность, последовательность.", "resource": "дисциплина.", "shadow": "инертность.", "practice": "Введите регулярное действие."}, "pentacles-queen": {"symbols": "женщина с монетой, кролик.", "keywords": "забота, материальная опора.", "resource": "рациональное хозяйствование.", "shadow": "самопожертвование.", "practice": "Обеспечьте собственные потребности."}, "pentacles-king": {"symbols": "трон с быками, виноград.", "keywords": "управление ресурсами.", "resource": "устойчивость.", "shadow": "материализм.", "practice": "Постройте систему управления ресурсами."}}, "lesson0": {"title": "Как пользоваться справочником", "sections": [{"heading": "Для чего этот справочник", "paragraphs": ["Здесь собраны все 78 карт колоды Райдера-Уэйта-Смит. Карту можно быстро найти, рассмотреть и прочитать её основные значения.", "Таро помогает рассматривать запрос, ресурсы, препятствия и путь к цели. Решения вы принимаете сами."]}, {"heading": "Как найти карту", "paragraphs": ["Введите название в строку поиска, по-русски или по-английски. Подойдут «шут», «дурак», «The Fool», «тройка мечей», «3 мечей», «Three of Swords».", "Можно открыть один из разделов: Старшие арканы, Жезлы, Кубки, Мечи, Пентакли."]}, {"heading": "Что есть на странице карты", "paragraphs": ["Рисунок, ключевые значения, ресурс, тень и практическое действие. Сначала посмотрите на рисунок сами, а затем нажмите «Показать символику».", "«Тень» показывает, где качество карты может мешать. Это не то же самое, что перевёрнутое положение."]}, {"heading": "Избранное", "paragraphs": ["Нажмите «В избранное» на странице карты, и она появится в начале главной страницы. Список хранится в этом браузере на этом устройстве. Регистрация не нужна."]}]}, "sources": {"items": ["А. Э. Уэйт, «Иллюстрированный ключ к Таро» (The Pictorial Key to the Tarot): историческая основа.", "Рисунки: колода Райдера-Уэйта-Смит, Памела Колман Смит, 1909, общественное достояние (файлы Wikimedia Commons).", "Порядок RWS: Шут 0, Сила VIII, Справедливость XI.", "Современные формулировки оригинальные. Практические действия: редакционная интерпретация для самоанализа, не утверждённая методика Марины и не предсказание."]}}</script>
+<script>(function () {
+"use strict";
+var D = JSON.parse(document.getElementById("data").textContent);
+var REG = D.registry, BYID = {}, CARDS = D.texts;
+REG.forEach(function (r) { BYID[r.id] = r; });
+var MODS = [
+  { n: 1, t: "Старшие арканы" }, { n: 2, t: "Жезлы" }, { n: 3, t: "Кубки" }, { n: 4, t: "Мечи" }, { n: 5, t: "Пентакли" }
+];
+var app = document.getElementById("app");
+var SITE = !!D.site;
+
+/* ---------- утилиты ---------- */
+function h(tag, attrs) {
+  var el = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    var v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+    else if (k === "text") setText(el, v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+  return el;
+}
+function add(el, c) {
+  if (c == null || c === false) return;
+  if (Array.isArray(c)) c.forEach(function (x) { add(el, x); });
+  else if (typeof c === "string") setText(el, c, true);
+  else el.appendChild(c);
+}
+function setText(el, s, append) {
+  if (!append) el.textContent = "";
+  el.appendChild(document.createTextNode(String(s)));
+}
+function norm(s) {
+  return String(s).toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/g, " ").trim();
+}
+function store(get, key, val) {
+  try { if (get) return localStorage.getItem(key); localStorage.setItem(key, val); } catch (e) { return null; }
+}
+var memFav = null;
+function favs() {
+  if (memFav) return memFav;
+  var raw = store(true, "rws-favorites"), arr = [];
+  try { arr = JSON.parse(raw || "[]"); } catch (e) {}
+  memFav = Array.isArray(arr) ? arr.filter(function (id) { return BYID[id]; }) : [];
+  return memFav;
+}
+function setFav(id, on) {
+  var f = favs().filter(function (x) { return x !== id; });
+  if (on) f.push(id);
+  memFav = f;
+  store(false, "rws-favorites", JSON.stringify(f));
+}
+function ready(id) { return !!CARDS[id]; }
+
+/* ---------- поиск ---------- */
+function search(q) {
+  var toks = norm(q).split(" ").filter(Boolean);
+  if (!toks.length) return [];
+  var out = [];
+  REG.forEach(function (r) {
+    var words = norm([r.name_ru, r.name_en, r.number || ""].concat(r.aliases).join(" ")).split(" ");
+    var ok = toks.every(function (t) { return words.some(function (w) { return w.indexOf(t) === 0; }); });
+    if (!ok) return;
+    var exact = [r.name_ru, r.name_en].concat(r.aliases).some(function (x) { return norm(x) === toks.join(" "); });
+    out.push({ r: r, s: (exact ? 0 : 2) });
+  });
+  out.sort(function (a, b) { return a.s - b.s; });
+  return out.map(function (x) { return x.r; });
+}
+
+/* ---------- общие блоки ---------- */
+var TITLE = "Интерактивный справочник Таро", SUBTITLE = "Школа Таро Марины Мустафы";
+function topbar() {
+  return h("div", { "class": "topbar" },
+    SITE ? h("a", { href: "../marina-profile.html" }, "← Страница Марины") : h("a", { href: "#home" }, TITLE),
+    h("span", { "class": "row" }, h("a", { href: "#lesson-0" }, "Как пользоваться"), h("a", { href: "#sources" }, "Источники")));
+}
+function footer() {
+  return h("footer", { "class": "sources" },
+    h("p", null, "Работа с Таро и прогнозы в Olga Light и LightStarClub: образовательные инструменты для размышления и личного развития. Это не предсказания будущего, не гадание и не финансовые, юридические или медицинские советы. Решения, которые вы принимаете, остаются вашими."),
+    SITE ? h("p", { "class": "row" }, h("a", { href: "/privacy/" }, "Privacy"), h("a", { href: "/terms/" }, "Terms"), h("a", { href: "/cookies/" }, "Cookie Policy"),
+      h("button", { "class": "btn small", type: "button", "data-analytics-settings": true }, "Настройки аналитики")) : null);
+}
+function sourcesList() { return h("ul", null, D.sources.items.map(function (x) { return h("li", null, x); })); }
+function imgSrc(id) { return "images/" + id + ".jpg"; }
+function thumb(r) {
+  return h("li", null, h("a", { "class": "tile", href: "#card-" + r.id },
+    h("img", { src: imgSrc(r.id), alt: "", loading: "lazy", width: "360", height: "626" }),
+    h("span", { "class": "tn" }, (r.number ? r.number + " " : "") + r.name_ru)));
+}
+function grid(rows) { return h("ul", { "class": "grid" }, rows.map(thumb)); }
+function favButton(id) {
+  var isFav = favs().indexOf(id) >= 0;
+  var fb = h("button", { "class": "btn", type: "button", "aria-pressed": String(isFav) }, isFav ? "В избранном" : "В избранное");
+  fb.addEventListener("click", function () {
+    var on = fb.getAttribute("aria-pressed") !== "true";
+    setFav(id, on); fb.setAttribute("aria-pressed", String(on)); fb.textContent = on ? "В избранном" : "В избранное";
+  });
+  return fb;
+}
+
+/* ---------- страницы ---------- */
+function home(n) {
+  var rows = REG.filter(function (r) { return !n || r.module === n; });
+  var results = h("div", { "aria-live": "polite" });
+  var all = h("div", null, grid(rows));
+  var input = h("input", { "class": "search", id: "q", type: "search", placeholder: "Например: шут, 3 мечей, The Fool", autocomplete: "off", enterkeyhint: "search" });
+  input.addEventListener("input", function () {
+    var q = input.value; results.textContent = "";
+    all.hidden = !!norm(q);
+    if (!norm(q)) return;
+    var rs = search(q);
+    results.appendChild(rs.length ? grid(rs) : h("p", { "class": "empty" }, "Ничего не найдено. Проверьте написание или попробуйте английское название."));
+  });
+  input.addEventListener("keydown", function (e) { if (e.key === "Escape") { input.value = ""; input.dispatchEvent(new Event("input")); } });
+  var fav = favs().map(function (id) { return BYID[id]; });
+  return [topbar(),
+    h("h1", { tabindex: "-1" }, TITLE),
+    h("p", { "class": "sub" }, SUBTITLE),
+    h("p", { "class": "lead" }, "78 карт колоды Райдера-Уэйта-Смит: рисунок, символика, ключевые значения, ресурс, тень и практическое действие."),
+    h("label", { "class": "lbl", "for": "q" }, "Найти карту"), input,
+    h("nav", { "class": "row tabs", "aria-label": "Разделы колоды" },
+      [{ n: 0, t: "Все" }].concat(MODS).map(function (m) {
+        return h("a", { "class": "btn" + (m.n === n ? " primary" : ""), href: m.n ? "#module-" + m.n : "#home", "aria-current": m.n === n ? "page" : null }, m.t);
+      })),
+    results,
+    !n && fav.length ? [h("h2", null, "Избранное"), grid(fav), h("h2", null, "Все карты")] : null,
+    all, footer()];
+}
+function cardPage(id) {
+  var r = BYID[id]; if (!r) return notFound();
+  var c = CARDS[id], i = REG.indexOf(r), prev = REG[i - 1], next = REG[i + 1];
+  function block(title, text) { return h("section", { "class": "field" }, h("h2", null, title), h("p", null, text)); }
+  var ans = h("div", { id: "look-ans", hidden: true }, h("p", null, c.symbols));
+  var btn = h("button", { "class": "btn", type: "button", "aria-expanded": "false", "aria-controls": "look-ans" }, "Показать символику");
+  btn.addEventListener("click", function () {
+    var show = ans.hidden; ans.hidden = !show;
+    btn.setAttribute("aria-expanded", String(show));
+    btn.textContent = show ? "Скрыть символику" : "Показать символику";
+  });
+  return [topbar(), h("p", null, h("a", { href: "#module-" + r.module }, "← " + MODS[r.module - 1].t)),
+    h("h1", { tabindex: "-1" }, r.name_ru), h("p", { "class": "sub" }, r.name_en + (r.number ? " · " + r.number : "")),
+    h("figure", { "class": "big" }, h("img", { src: imgSrc(id), alt: "Карта " + r.name_ru, width: "360", height: "626" })),
+    h("p", null, favButton(id)),
+    block("Ключевые значения", c.keywords),
+    h("section", { "class": "field" }, h("h2", null, "Посмотрите на карту"),
+      h("p", null, "Какие детали вы замечаете первыми? Рассмотрите рисунок, затем откройте символику."), btn, ans),
+    block("Ресурс", c.resource),
+    block("Тень", c.shadow),
+    block("Практическое действие", c.practice),
+    h("p", { "class": "note" }, "Практическое действие: редакционная подсказка для самоанализа, не методика Марины и не предсказание. «Тень» не равна перевёрнутому положению карты."),
+    h("div", { "class": "row pager" },
+      prev ? h("a", { "class": "btn", href: "#card-" + prev.id }, "← " + prev.name_ru) : null,
+      next ? h("a", { "class": "btn", href: "#card-" + next.id }, next.name_ru + " →") : null),
+    footer()];
+}
+function lesson0() {
+  var L = D.lesson0;
+  return [topbar(), h("h1", { tabindex: "-1" }, L.title),
+    L.sections.map(function (s) { return [h("h2", null, s.heading), s.paragraphs.map(function (p) { return h("p", null, p); })]; }),
+    h("p", null, h("a", { "class": "btn primary", href: "#home" }, "К картам")), footer()];
+}
+function sourcesPage() { return [topbar(), h("h1", { tabindex: "-1" }, "Источники"), sourcesList(), h("p", null, h("a", { "class": "btn primary", href: "#home" }, "К картам")), footer()]; }
+function notFound() { return [topbar(), h("h1", { tabindex: "-1" }, "Страница не найдена"), h("p", null, h("a", { href: "#home" }, "К картам"))]; }
+
+/* ---------- маршрутизация ---------- */
+function route() {
+  var hash = (location.hash || "#home").slice(1), view, m;
+  if (hash === "home" || hash === "") view = home(0);
+  else if (hash === "lesson-0") view = lesson0();
+  else if (hash === "sources") view = sourcesPage();
+  else if ((m = /^module-([1-5])$/.exec(hash))) view = home(+m[1]);
+  else if ((m = /^card-([a-z0-9-]+)$/.exec(hash))) view = cardPage(m[1]);
+  else view = notFound();
+  app.textContent = "";
+  add(app, view);
+  window.scrollTo(0, 0);
+  var t = app.querySelector("h1"); if (t) t.focus({ preventScroll: true });
+}
+window.addEventListener("hashchange", route);
+route();
+})();
+</script></body></html>
