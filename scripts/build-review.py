@@ -6,7 +6,7 @@ dist=root/'dist'
 if dist.exists():shutil.rmtree(dist)
 dist.mkdir()
 for src in root.iterdir():
- if src.name in {'assets','codes','about','blog','community','cookies','library','magic-camp','my-codes','privacy','refunds','tarotschool-model','team','terms'}:
+ if src.name in {'spravochnik','marina-lessons','assets','codes','about','blog','community','cookies','library','magic-camp','my-codes','privacy','refunds','tarotschool-model','team','terms'}:
   shutil.copytree(src,dist/src.name)
  elif src.suffix in {'.html','.js','.txt','.xml'} or src.name in {'CNAME','.nojekyll'}:
   shutil.copy2(src,dist/src.name)
