@@ -48,3 +48,16 @@ audio { width: 100%; margin-top: 8px; }
 .empty { color: var(--muted); margin-bottom: 0; }
 .chip { display: inline-block; padding: 6px 14px; border: 1px solid var(--turq); border-radius: 20px; text-decoration: none; }
 .sub-nav { margin-top: 24px; text-align: center; }
+main.wide { max-width: 960px; }
+textarea, select { width: 100%; padding: 12px 14px; font: inherit; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.cols { display: grid; gap: 0 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.check { display: flex; gap: 8px; align-items: center; font-weight: 400; margin: 12px 0; }
+.hint { font-size: 14px; margin: 4px 0 0; }
+.admin-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+.admin-row .muted { grid-column: 1 / -1; font-size: 14px; }
+.admin-row .danger { justify-self: start; }
+.badge { font-size: 13px; padding: 2px 10px; border-radius: 12px; background: var(--lavender); white-space: nowrap; }
+.badge.published { background: #E3F4F2; color: var(--turq); }
+.badge.archived { background: #eee; color: var(--muted); }
+.admin-cover { max-width: 220px; border-radius: 12px; display: block; margin-bottom: 8px; }
+.danger { color: #B0413E; }
