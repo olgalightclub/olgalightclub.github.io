@@ -134,9 +134,17 @@ route();
 
 // ---------- данные ----------
 const STORE = CONFIG.storeUrl ?? "/account/meditations/";
-const GROUPS = [
-  ["meditation", "Медитации"], ["course", "Курсы"], ["program", "Программы"],
+// Разделы кабинета по согласованному эталону (карточка в Диспетчерской, 14.12). Видны всегда, даже пустые.
+const SECTIONS = [
+  { id: "meditations", title: "Мои медитации", lead: "Ваши медитативные практики",
+    types: ["meditation"], empty: "Здесь появятся медитации, которые вы купите или получите в подарок." },
+  { id: "courses", title: "Мои курсы", lead: "Ваши программы и уроки",
+    types: ["course", "program", "video", "material"], empty: "Здесь появятся ваши курсы и программы." },
 ];
+const CODES = {
+  attention: "Внимание", energy: "Энергия", freedom: "Свобода", money: "Деньги", abundance: "Изобилие",
+  visibility: "Проявленность", intuition: "Интуиция", purpose: "Предназначение", transformation: "Трансформация", reality: "Реальность",
+};
 const PENDING_KEY = "olgalight.pendingFree";
 
 // В кабинете только то, что человек получил (купил или взял бесплатно). Витрина живёт на сайте.
@@ -145,7 +153,7 @@ async function loadMine() {
     .select("granted_at, products(id, slug, title, subtitle, cover_url, type, sort)")
     .is("revoked_at", null);
   if (error) throw error;
-  return data.map((e) => e.products).filter(Boolean)
+  return data.map((e) => e.products).filter((p) => p && p.type !== "bundle")
     .sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title, "ru"));
 }
 
@@ -165,30 +173,76 @@ async function takePendingFree() {
 
 // ---------- экраны ----------
 async function libraryView(user) {
-  const mine = await loadMine();
-  const { data: profile } = await sb.from("profiles").select("name, telegram_user_id").eq("id", user.id).single();
+  const [mine, { data: profile }, { data: codes }] = await Promise.all([
+    loadMine(),
+    sb.from("profiles").select("name, telegram_user_id").eq("id", user.id).single(),
+    sb.from("my_codes").select("code").order("created_at"),
+  ]);
 
   const tile = (p) => h("a", { href: `?product=${encodeURIComponent(p.slug)}`, class: "item" },
     p.cover_url ? h("img", { src: p.cover_url, alt: "", loading: "lazy" }) : h("div", { class: "ph" }),
     h("h3", {}, p.title),
     p.subtitle ? h("span", { class: "muted" }, p.subtitle) : null);
 
-  const known = new Set(GROUPS.map(([t]) => t));
-  const groups = [...GROUPS, ["other", "Материалы"]]
-    .map(([t, title]) => [title, mine.filter((p) => (t === "other" ? !known.has(p.type) : p.type === t))])
-    .filter(([, items]) => items.length);
+  const section = (sec) => {
+    const items = mine.filter((p) => sec.types.includes(p.type));
+    return h("section", { class: "card section", id: sec.id },
+      h("h2", {}, sec.title, items.length ? h("span", { class: "count" }, ` · ${items.length}`) : null),
+      h("p", { class: "muted" }, sec.lead),
+      items.length ? h("div", { class: "grid" }, items.map(tile)) : h("p", { class: "empty" }, sec.empty));
+  };
+  const codesSection = h("section", { class: "card section", id: "codes" },
+    h("h2", {}, "Мои коды", codes?.length ? h("span", { class: "count" }, ` · ${codes.length}`) : null),
+    h("p", { class: "muted" }, "Ваши Light Life Codes и практики"),
+    codes?.length
+      ? h("div", { class: "row" }, codes.map((c) => h("a", { class: "chip", href: `/codes/${c.code}/` }, CODES[c.code] ?? c.code)))
+      : h("p", { class: "empty" }, "Здесь будут ваши коды"));
 
-  const who = isTgEmail(user.email) ? "вход через Telegram" : user.email;
   render(
-    h("h1", {}, profile?.name ? `Здравствуйте, ${profile.name}` : "Мой кабинет"),
-    h("p", { class: "muted" }, who),
+    h("h1", {}, "Мой личный кабинет"),
+    h("p", { class: "muted" }, profile?.name ? `Добро пожаловать, ${profile.name}!` : "Добро пожаловать!"),
     params.get("paid") ? notice("Спасибо! Оплата прошла. Покупка появится здесь в течение минуты, обновите страницу, если её ещё нет.") : null,
-    groups.length
-      ? groups.flatMap(([title, items]) => [h("h2", {}, title), h("div", { class: "grid" }, items.map(tile))])
-      : h("div", { class: "card" },
-          h("p", { style: "margin-top:0" }, "Здесь будут ваши медитации, курсы и программы: всё, что вы купили или получили в подарок, остаётся с вами навсегда."),
-          h("a", { class: "btn", href: STORE }, "Выбрать медитацию")),
-    groups.length ? h("p", {}, h("a", { href: STORE }, "Все медитации на сайте →")) : null,
+    h("div", { class: "sections" }, section(SECTIONS[0]), section(SECTIONS[1]), codesSection),
+    h("p", { class: "sub-nav" },
+      h("a", { href: "?view=history" }, "История покупок"), " · ", h("a", { href: "?view=profile" }, "Мой профиль")),
+  );
+}
+
+async function historyView() {
+  const { data } = await sb.from("purchases")
+    .select("created_at, provider, amount, currency, status, products(title)")
+    .order("created_at", { ascending: false });
+  const amount = (r) => r.provider === "free" ? "подарок"
+    : r.currency === "usd" ? `$${(r.amount / 100).toFixed(r.amount % 100 ? 2 : 0)}`
+    : r.currency === "rub" ? `${r.amount} ₽` : "";
+  render(
+    h("a", { href: "./" }, "← Мой кабинет"),
+    h("h1", {}, "История покупок"),
+    data?.length
+      ? h("div", { class: "card" }, data.map((r) => h("div", { class: "track" },
+          h("b", {}, r.products?.title ?? "Продукт"), h("br"),
+          h("span", { class: "muted" }, [new Date(r.created_at).toLocaleDateString("ru-RU"), amount(r),
+            r.status === "refunded" ? "возврат" : null].filter(Boolean).join(" · ")))))
+      : h("div", { class: "card" }, h("p", { class: "empty" }, "Покупок пока нет.")),
+  );
+}
+
+async function profileView(user) {
+  const { data: profile } = await sb.from("profiles").select("name, telegram_user_id").eq("id", user.id).single();
+  const name = h("input", { type: "text", id: "name", value: profile?.name ?? "", maxlength: "80", autocomplete: "name" });
+  const status = h("div");
+  render(
+    h("a", { href: "./" }, "← Мой кабинет"),
+    h("h1", {}, "Мой профиль"),
+    h("div", { class: "card" },
+      h("p", { style: "margin-top:0" }, "Email: ", h("b", {}, isTgEmail(user.email) ? "вход через Telegram" : user.email)),
+      h("form", { onsubmit: async (e) => {
+        e.preventDefault();
+        const { error } = await sb.from("profiles").update({ name: name.value.trim() || null }).eq("id", user.id);
+        status.replaceChildren(notice(error ? "Не удалось сохранить." : "Сохранено.", !!error));
+      } }, h("label", { for: "name" }, "Как к вам обращаться"), name,
+        h("div", { class: "row" }, h("button", { class: "btn", type: "submit" }, "Сохранить"))),
+      status),
     CONFIG.telegramEnabled ? settingsBlock(profile) : null,
   );
 }
@@ -267,8 +321,10 @@ function track(asset) {
 
 // ---------- маршрутизация ----------
 let claimed = false;
+let shownFor; // для какого пользователя уже показан экран (undefined = ещё ничего)
 async function route() {
   const { data: { session } } = await sb.auth.getSession();
+  shownFor = session?.user.id ?? null;
   const logout = document.getElementById("logout");
   if (!session) { logout.hidden = true; loginView(params.get("get") ? "Войдите, и подарок сразу появится в вашем кабинете." : params.get("paid") ? "Оплата прошла! Мы отправили письмо с кодом на email, который вы указали при оплате. Введите этот email ниже." : null); return; }
   logout.hidden = false;
@@ -280,7 +336,10 @@ async function route() {
     if (free) { slug = free; history.replaceState(null, "", `?product=${free}`); }
   }
   try {
+    const view = params.get("view");
     if (slug) await productView(session.user, slug);
+    else if (view === "history") await historyView();
+    else if (view === "profile") await profileView(session.user);
     else await libraryView(session.user);
   } catch (e) {
     console.error(e);
@@ -289,6 +348,10 @@ async function route() {
 }
 
 document.getElementById("logout").addEventListener("click", async () => { await sb.auth.signOut(); location.href = "./"; });
-sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(route, 0); });
+// Перерисовываем только если вошёл/вышел другой человек: supabase-js повторяет SIGNED_IN
+// при возврате на вкладку, и без этой проверки форма профиля сбрасывалась бы во время ввода.
+sb.auth.onAuthStateChange((event, session) => {
+  if ((event === "SIGNED_IN" || event === "SIGNED_OUT") && shownFor !== undefined && (session?.user.id ?? null) !== shownFor) setTimeout(route, 0);
+});
 rememberPendingFree();
 route();

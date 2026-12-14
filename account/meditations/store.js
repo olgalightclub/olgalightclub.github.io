@@ -59,8 +59,8 @@ function actions(p, owned) {
 
 async function main() {
   const { data: products, error } = await sb.from("products")
-    .select("id, slug, title, subtitle, description, cover_url, type, is_free, price_usd_cents, price_rub, stripe_price_id, tribute_url, sort, product_assets(id, kind, is_preview, sort)")
-    .eq("status", "published").eq("type", TYPE).order("sort");
+    .select("id, slug, title, subtitle, description, cover_url, type, is_free, price_usd_cents, price_rub, stripe_price_id, tribute_url, sort, series, product_assets(id, kind, is_preview, sort), product_bundle_items!product_bundle_items_bundle_id_fkey(sort, products!product_bundle_items_product_id_fkey(title))")
+    .eq("status", "published").in("type", [TYPE, "bundle"]).order("sort");
   if (error) { root.replaceChildren(h("div", { class: "notice error" }, "Не удалось загрузить медитации. Обновите страницу.")); return; }
 
   // Если человек уже вошёл в кабинет на этом сайте, вместо «Купить» показываем «Слушать в кабинете».
@@ -72,15 +72,24 @@ async function main() {
   }
 
   if (!products.length) { root.replaceChildren(h("p", { class: "muted" }, "Медитации скоро появятся.")); return; }
-  root.replaceChildren(...products.map((p) => {
+  const card = (p) => {
     const pv = (p.product_assets ?? []).filter((a) => a.is_preview && a.kind === "audio").sort((a, b) => a.sort - b.sort)[0];
+    const items = (p.product_bundle_items ?? []).sort((a, b) => a.sort - b.sort).map((i) => i.products?.title).filter(Boolean);
     return h("article", { class: "card med", id: p.slug },
       p.cover_url ? h("img", { class: "cover", src: p.cover_url, alt: "", loading: "lazy" }) : null,
-      h("h2", { style: "margin-top:0" }, p.title),
+      h("h3", { class: "title" }, p.title),
       p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
       p.description ? h("p", { class: "desc" }, p.description) : null,
+      items.length ? h("p", {}, h("b", {}, "Входят: "), items.join(", ")) : null,
       pv ? preview(pv) : null,
       actions(p, owned.has(p.id)));
-  }));
+  };
+  // Группировка по сериям и темам («Сила» и т. п.); без серии — в конце, без заголовка.
+  const series = [...new Set(products.map((p) => p.series).filter(Boolean))];
+  const loose = products.filter((p) => !p.series);
+  root.replaceChildren(
+    ...series.flatMap((name) => [h("h2", { class: "series" }, name), ...products.filter((p) => p.series === name).map(card)]),
+    ...(series.length && loose.length ? [h("h2", { class: "series" }, "Отдельные медитации")] : []),
+    ...loose.map(card));
 }
 main();
