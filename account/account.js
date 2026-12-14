@@ -23,10 +23,6 @@ function h(tag, attrs = {}, ...children) {
 }
 const render = (...nodes) => app.replaceChildren(...nodes.flat().filter((n) => n != null && n !== false));
 const notice = (text, isError = false) => h("div", { class: "notice" + (isError ? " error" : "") }, text);
-const money = (p) => [
-  p.price_usd_cents != null ? `$${(p.price_usd_cents / 100).toFixed(p.price_usd_cents % 100 ? 2 : 0)}` : null,
-  p.price_rub != null ? `${p.price_rub.toLocaleString("ru-RU")} ₽` : null,
-].filter(Boolean).join(" / ");
 const isTgEmail = (e) => (e ?? "").endsWith("@telegram.olgalightclub.com");
 
 async function callFn(name, body) {
@@ -66,18 +62,18 @@ function loginView(message) {
     h("p", { class: "muted" }, "Пароль не нужен: мы пришлём на почту код для входа. Если покупали через Stripe, укажите email, который вводили при оплате."),
   );
 
-  const tgBox = h("div", { id: "tg-login" });
+  const tgBox = CONFIG.telegramEnabled ? h("div", { id: "tg-login" }) : null;
   render(
     h("h1", {}, "Личный кабинет"),
-    h("p", { class: "muted" }, "Здесь живут ваши медитации: заходите и слушайте, когда захотите."),
+    h("p", { class: "muted" }, "Здесь хранится всё, что вы купили или получили: медитации, курсы, программы. Заходите и слушайте, когда захотите."),
     message ? notice(message) : null,
     h("div", { class: "card" }, form, status),
-    h("p", { class: "divider" }, "или"),
-    h("div", { class: "card" },
-      h("p", {}, h("b", {}, "Покупали в рублях через Telegram?"), " Войдите через Telegram, медитации появятся автоматически."),
-      tgBox),
+    tgBox ? h("p", { class: "divider" }, "или") : null,
+    tgBox ? h("div", { class: "card" },
+      h("p", {}, h("b", {}, "Покупали в рублях через Telegram?"), " Войдите через Telegram, покупки появятся автоматически.") ,
+      tgBox) : null,
   );
-  mountTelegramWidget(tgBox, "login");
+  if (tgBox) mountTelegramWidget(tgBox, "login");
 }
 
 function codeStep(addr, alreadySent = false) {
@@ -115,7 +111,8 @@ function mountTelegramWidget(container, mode) {
       } else {
         await callFn("telegram-auth", { mode, tg });
         await sb.rpc("claim_my_purchases");
-        route();
+        rememberPendingFree();
+route();
       }
     } catch (e) {
       const msg = e.message === "telegram_taken"
@@ -136,58 +133,64 @@ function mountTelegramWidget(container, mode) {
 }
 
 // ---------- данные ----------
-async function loadLibrary() {
-  const [{ data: products, error: e1 }, { data: ents, error: e2 }] = await Promise.all([
-    sb.from("products").select("id, slug, title, subtitle, cover_url, price_usd_cents, price_rub, stripe_price_id, tribute_url, type, sort")
-      .eq("status", "published").order("sort"),
-    sb.from("entitlements").select("product_id").is("revoked_at", null),
-  ]);
-  if (e1 || e2) throw e1 || e2;
-  const owned = new Set(ents.map((e) => e.product_id));
-  return { mine: products.filter((p) => owned.has(p.id)), others: products.filter((p) => !owned.has(p.id)) };
+const STORE = CONFIG.storeUrl ?? "/account/meditations/";
+const GROUPS = [
+  ["meditation", "Медитации"], ["course", "Курсы"], ["program", "Программы"],
+];
+const PENDING_KEY = "olgalight.pendingFree";
+
+// В кабинете только то, что человек получил (купил или взял бесплатно). Витрина живёт на сайте.
+async function loadMine() {
+  const { data, error } = await sb.from("entitlements")
+    .select("granted_at, products(id, slug, title, subtitle, cover_url, type, sort)")
+    .is("revoked_at", null);
+  if (error) throw error;
+  return data.map((e) => e.products).filter(Boolean)
+    .sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title, "ru"));
+}
+
+// Бесплатный продукт: человек нажал «Получить» на витрине и пришёл сюда (?get=slug).
+// Слаг запоминаем, чтобы он не потерялся, пока человек входит по коду из письма.
+function rememberPendingFree() {
+  const slug = params.get("get");
+  if (slug && /^[a-z0-9-]+$/.test(slug)) localStorage.setItem(PENDING_KEY, slug);
+}
+async function takePendingFree() {
+  const slug = localStorage.getItem(PENDING_KEY);
+  if (!slug) return null;
+  localStorage.removeItem(PENDING_KEY);
+  const { error } = await sb.rpc("claim_free_product", { p_slug: slug });
+  return error ? null : slug;
 }
 
 // ---------- экраны ----------
 async function libraryView(user) {
-  const { mine, others } = await loadLibrary();
+  const mine = await loadMine();
   const { data: profile } = await sb.from("profiles").select("name, telegram_user_id").eq("id", user.id).single();
 
-  const tile = (p, owned) => h("div", { class: "item" },
-    h("a", { href: `?product=${encodeURIComponent(p.slug)}`, class: "item" },
-      p.cover_url ? h("img", { src: p.cover_url, alt: "", loading: "lazy" }) : h("div", { class: "ph" }),
-      h("h3", {}, p.title)),
-    p.subtitle ? h("span", { class: "muted" }, p.subtitle) : null,
-    owned ? null : buyButtons(p));
+  const tile = (p) => h("a", { href: `?product=${encodeURIComponent(p.slug)}`, class: "item" },
+    p.cover_url ? h("img", { src: p.cover_url, alt: "", loading: "lazy" }) : h("div", { class: "ph" }),
+    h("h3", {}, p.title),
+    p.subtitle ? h("span", { class: "muted" }, p.subtitle) : null);
+
+  const known = new Set(GROUPS.map(([t]) => t));
+  const groups = [...GROUPS, ["other", "Материалы"]]
+    .map(([t, title]) => [title, mine.filter((p) => (t === "other" ? !known.has(p.type) : p.type === t))])
+    .filter(([, items]) => items.length);
 
   const who = isTgEmail(user.email) ? "вход через Telegram" : user.email;
   render(
-    h("h1", {}, profile?.name ? `Здравствуйте, ${profile.name}` : "Мои медитации"),
+    h("h1", {}, profile?.name ? `Здравствуйте, ${profile.name}` : "Мой кабинет"),
     h("p", { class: "muted" }, who),
-    params.get("paid") ? notice("Спасибо! Оплата прошла. Медитация появится здесь в течение минуты, обновите страницу, если её ещё нет.") : null,
-    mine.length
-      ? h("div", { class: "grid" }, mine.map((p) => tile(p, true)))
-      : h("div", { class: "card" }, "Пока здесь пусто. Купленные медитации появятся в этом разделе."),
-    others.length ? h("h2", {}, "Другие медитации") : null,
-    others.length ? h("div", { class: "grid" }, others.map((p) => tile(p, false))) : null,
-    settingsBlock(profile),
+    params.get("paid") ? notice("Спасибо! Оплата прошла. Покупка появится здесь в течение минуты, обновите страницу, если её ещё нет.") : null,
+    groups.length
+      ? groups.flatMap(([title, items]) => [h("h2", {}, title), h("div", { class: "grid" }, items.map(tile))])
+      : h("div", { class: "card" },
+          h("p", { style: "margin-top:0" }, "Здесь будут ваши медитации, курсы и программы: всё, что вы купили или получили в подарок, остаётся с вами навсегда."),
+          h("a", { class: "btn", href: STORE }, "Выбрать медитацию")),
+    groups.length ? h("p", {}, h("a", { href: STORE }, "Все медитации на сайте →")) : null,
+    CONFIG.telegramEnabled ? settingsBlock(profile) : null,
   );
-}
-
-function buyButtons(p) {
-  const row = h("div", { class: "row" });
-  if (p.stripe_price_id && p.price_usd_cents != null) {
-    const b = h("button", { class: "btn", onclick: async () => {
-      b.disabled = true;
-      try { location.href = (await callFn("create-checkout", { slug: p.slug })).url; }
-      catch { b.disabled = false; alert("Оплата сейчас недоступна, попробуйте позже."); }
-    } }, `Купить $${(p.price_usd_cents / 100).toFixed(p.price_usd_cents % 100 ? 2 : 0)}`);
-    row.append(b);
-  }
-  if (p.tribute_url && p.price_rub != null) {
-    row.append(h("a", { class: "btn secondary", href: p.tribute_url, target: "_blank", rel: "noopener" },
-      `${p.price_rub.toLocaleString("ru-RU")} ₽ через Telegram`));
-  }
-  return row;
 }
 
 function settingsBlock(profile) {
@@ -195,7 +198,7 @@ function settingsBlock(profile) {
   if (profile?.telegram_user_id) {
     box.append(h("p", {}, "Telegram привязан. Покупки в рублях появляются здесь автоматически."));
   } else {
-    box.append(h("p", {}, "Если покупаете в рублях через Telegram, привяжите его один раз, и медитации появятся здесь."));
+    box.append(h("p", {}, "Если покупаете в рублях через Telegram, привяжите его один раз, и покупки появятся здесь."));
     const w = h("div");
     box.append(w);
     mountTelegramWidget(w, "link");
@@ -204,24 +207,27 @@ function settingsBlock(profile) {
 }
 
 async function productView(user, slug) {
+  const back = h("a", { href: "./" }, "← Мой кабинет");
   const { data: p } = await sb.from("products")
-    .select("id, slug, title, subtitle, description, cover_url, price_usd_cents, price_rub, stripe_price_id, tribute_url, product_assets(id, kind, title, is_preview, duration_sec, sort)")
+    .select("id, slug, title, subtitle, description, product_assets(id, kind, title, is_preview, duration_sec, sort)")
     .eq("slug", slug).maybeSingle();
-  if (!p) { render(notice("Медитация не найдена."), h("a", { href: "./" }, "← Мои медитации")); return; }
-  const { data: ent } = await sb.from("entitlements").select("id").eq("product_id", p.id).is("revoked_at", null).maybeSingle();
-  const assets = (p.product_assets ?? []).sort((a, b) => a.sort - b.sort);
-  const visible = ent ? assets.filter((a) => !a.is_preview) : assets.filter((a) => a.is_preview);
-
+  const { data: ent } = p
+    ? await sb.from("entitlements").select("id").eq("product_id", p.id).is("revoked_at", null).maybeSingle()
+    : { data: null };
+  if (!p || !ent) {
+    render(back, h("div", { class: "card" },
+      h("p", { style: "margin-top:0" }, "Этого пока нет в вашем кабинете. Послушать фрагмент и купить можно на сайте."),
+      h("a", { class: "btn", href: STORE }, "К медитациям")));
+    return;
+  }
+  const assets = (p.product_assets ?? []).filter((a) => !a.is_preview).sort((a, b) => a.sort - b.sort);
   render(
-    h("a", { href: "./" }, "← Мои медитации"),
+    back,
     h("div", { class: "card med" },
       h("h1", {}, p.title),
       p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
       p.description ? h("p", {}, p.description) : null,
-      ...visible.map((a) => track(a)),
-      ent ? null : h("div", {},
-        h("p", {}, visible.length ? "Это фрагмент. Полная медитация откроется после покупки." : "Медитация откроется после покупки."),
-        buyButtons(p)),
+      ...assets.map((a) => track(a)),
     ),
   );
 }
@@ -264,11 +270,16 @@ let claimed = false;
 async function route() {
   const { data: { session } } = await sb.auth.getSession();
   const logout = document.getElementById("logout");
-  if (!session) { logout.hidden = true; loginView(params.get("paid") ? "Оплата прошла! Мы отправили письмо с кодом на email, который вы указали при оплате. Введите этот email ниже." : null); return; }
+  if (!session) { logout.hidden = true; loginView(params.get("get") ? "Войдите, и подарок сразу появится в вашем кабинете." : params.get("paid") ? "Оплата прошла! Мы отправили письмо с кодом на email, который вы указали при оплате. Введите этот email ниже." : null); return; }
   logout.hidden = false;
-  if (!claimed) { claimed = true; await sb.rpc("claim_my_purchases"); }
+  let slug = params.get("product");
+  if (!claimed) {
+    claimed = true;
+    await sb.rpc("claim_my_purchases");
+    const free = await takePendingFree();
+    if (free) { slug = free; history.replaceState(null, "", `?product=${free}`); }
+  }
   try {
-    const slug = params.get("product");
     if (slug) await productView(session.user, slug);
     else await libraryView(session.user);
   } catch (e) {
@@ -279,4 +290,5 @@ async function route() {
 
 document.getElementById("logout").addEventListener("click", async () => { await sb.auth.signOut(); location.href = "./"; });
 sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(route, 0); });
+rememberPendingFree();
 route();
