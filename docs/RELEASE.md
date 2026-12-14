@@ -24,3 +24,12 @@ Merge this branch into the existing Pages source main without changing Pages set
 ## Marina lessons and reference, 12 December 2026
 
 Imported the supplied reference catalogue and 78 images without redesigning the interface. Archive SHA256: 641a3bd751c6819c03f38bed50ef098f1f88bac23e442b76af302dbada98b23e. Added /marina-lessons/ with click-to-load YouTube G43dlH_JK30, reference link before the lesson, and next session 19 December 19:00 Moscow. Removed English duplicate paragraphs from Marina's profile as requested. Existing sales URL and consent code preserved. No paid recordings or private access URLs published. Rollback: 98c864e.
+
+## 14 December 2026: hidden test page of the personal account (/account/)
+Approved by Olga on 14.12.2026 as a hidden test page. Not linked from any page, not in sitemap, `noindex`.
+Connects to the TEST Supabase project `olgalight-test` only (publishable key, access limited by RLS). No secret keys in this repository.
+Source of truth and server code: private repository olgalightclub/olgalight-cabinet.
+Verified: scripts/check-site.py PASS (29 pages); /account/ renders at 390 px without JS errors or overflow.
+Known: scripts/check-browser.cjs fails on main as well (strict `nav` locator matches 2 elements); not caused by this change.
+Not verified from here: live login emails, Stripe/Tribute payments, Telegram login (bot domain not set yet).
+Rollback: delete the `account/` folder.
