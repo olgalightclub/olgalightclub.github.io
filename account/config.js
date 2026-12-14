@@ -4,6 +4,8 @@
 export const CONFIG = {
   supabaseUrl: "https://moshfhiejeumagycaqut.supabase.co",
   supabaseAnonKey: "sb_publishable_gy-hOT1QblQ76s32XBoiPQ_GN5OwJRv",
-  telegramBot: "OlgaLightEvents_bot", // вход через Telegram заработает после /setdomain olgalightclub.com
+  telegramBot: "OlgaLightEvents_bot",
+  telegramEnabled: false, // включить после /setdomain olgalightclub.com у бота и TELEGRAM_BOT_TOKEN в Supabase
+  storeUrl: "/account/meditations/", // витрина: фрагменты, описания, покупка (скрытая тестовая)
   contactEmail: "ol@olgalightclub.com",
 };

@@ -33,3 +33,11 @@ Verified: scripts/check-site.py PASS (29 pages); /account/ renders at 390 px wit
 Known: scripts/check-browser.cjs fails on main as well (strict `nav` locator matches 2 elements); not caused by this change.
 Not verified from here: live login emails, Stripe/Tribute payments, Telegram login (bot domain not set yet).
 Rollback: delete the `account/` folder.
+
+## 14 December 2026: account rework after Olga's review
+The cabinet (/account/) now shows only products the person bought or took for free (meditations, courses, programs), kept permanently; no catalogue or previews inside it.
+Added hidden test storefront /account/meditations/ (noindex, not linked): description, preview fragment, buy buttons ($ Stripe, RUB Tribute) or "get for free". It is a block that can later be placed into the real meditations section of the site.
+Telegram login hidden (`telegramEnabled: false`) until the bot domain and token are configured.
+Still TEST Supabase project only; no secret keys in this repository. Server side: olgalightclub/olgalight-cabinet commit 3446a4f.
+Verified locally: Chrome 390 px end-to-end (storefront, free gift via login, cabinet shows only owned items, foreign product blocked, player). scripts/check-site.py PASS (30 pages).
+Rollback: revert this merge.
