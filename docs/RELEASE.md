@@ -41,3 +41,10 @@ Telegram login hidden (`telegramEnabled: false`) until the bot domain and token 
 Still TEST Supabase project only; no secret keys in this repository. Server side: olgalightclub/olgalight-cabinet commit 3446a4f.
 Verified locally: Chrome 390 px end-to-end (storefront, free gift via login, cabinet shows only owned items, foreign product blocked, player). scripts/check-site.py PASS (30 pages).
 Rollback: revert this merge.
+
+## 14 December 2026: account sections per agreed layout (hidden test)
+/account/ now always shows three sections: «Мои медитации», «Мои курсы», «Мои коды» (empty ones show a calm note), plus «История покупок» and «Мой профиль». /account/meditations/ groups products by series and shows bundles with their contents.
+Visual design stays with ChatGPT per the task card; this change is structure and data only.
+Still TEST Supabase project; no secrets here. Server side: olgalightclub/olgalight-cabinet commit 2597200.
+Verified: local Chrome end-to-end test (390 px) passed twice; scripts/check-site.py PASS.
+Rollback: revert this merge.
