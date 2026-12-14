@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Личный кабинет · Olga Light</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="./account.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">Olga Light</a>
+    <nav>
+      <a href="/">На сайт</a>
+      <button id="logout" class="link" hidden>Выйти</button>
+    </nav>
+  </header>
+
+  <main id="app" aria-live="polite">
+    <p class="muted">Загрузка…</p>
+  </main>
+
+  <footer class="foot">
+    <a href="/privacy/">Конфиденциальность</a>
+    <span>Вопросы о доступе: <a id="contact" href="mailto:ol@olgalightclub.com">ol@olgalightclub.com</a></span>
+  </footer>
+
+  <script src="./vendor/supabase-2.120.0.js"></script>
+  <script type="module" src="./account.js"></script>
+</body>
+</html>
