@@ -48,3 +48,10 @@ Visual design stays with ChatGPT per the task card; this change is structure and
 Still TEST Supabase project; no secrets here. Server side: olgalightclub/olgalight-cabinet commit 2597200.
 Verified: local Chrome end-to-end test (390 px) passed twice; scripts/check-site.py PASS.
 Rollback: revert this merge.
+
+## 14 December 2026: admin panel for the hidden test cabinet
+Added /account/admin/ (noindex, not linked except for admins inside the cabinet). Works only for accounts with role admin; access is enforced by the database (RLS and is_admin), not by the page.
+Products, prices, series, bundles, covers, audio upload (full recordings to the private bucket, previews to the public one), publishing, manual access grant/revoke with audit log.
+Still TEST Supabase project; no secrets here. Server side: olgalightclub/olgalight-cabinet commit 7222e4e.
+Verified: local Chrome end-to-end tests (cabinet and admin) passed; scripts/check-site.py PASS.
+Rollback: revert this merge.

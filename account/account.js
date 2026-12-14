@@ -175,7 +175,7 @@ async function takePendingFree() {
 async function libraryView(user) {
   const [mine, { data: profile }, { data: codes }] = await Promise.all([
     loadMine(),
-    sb.from("profiles").select("name, telegram_user_id").eq("id", user.id).single(),
+    sb.from("profiles").select("name, telegram_user_id, role").eq("id", user.id).single(),
     sb.from("my_codes").select("code").order("created_at"),
   ]);
 
@@ -204,7 +204,8 @@ async function libraryView(user) {
     params.get("paid") ? notice("Спасибо! Оплата прошла. Покупка появится здесь в течение минуты, обновите страницу, если её ещё нет.") : null,
     h("div", { class: "sections" }, section(SECTIONS[0]), section(SECTIONS[1]), codesSection),
     h("p", { class: "sub-nav" },
-      h("a", { href: "?view=history" }, "История покупок"), " · ", h("a", { href: "?view=profile" }, "Мой профиль")),
+      h("a", { href: "?view=history" }, "История покупок"), " · ", h("a", { href: "?view=profile" }, "Мой профиль"),
+      profile?.role === "admin" ? [" · ", h("a", { href: "admin/" }, "Админ-панель")] : null),
   );
 }
 
