@@ -1,14 +1,14 @@
 {
   "analytics-consent.js": {
-    "review_sha256": "8472ad6b8edde7df473d2091aa10f9d6f12c540d97bccbbdba66d890b61d6130",
-    "scope": "User-authorized legal package v2 installation: full policy, payment refund notice, consent text and documented cookie lifetime. Existing registration URLs and GA consent contract preserved."
+    "review_sha256": "43626805f51e3a8bf5680c25a2a1693720b832dfe69171be1c6d9b7faca5de7b",
+    "scope": "User-authorized English legal pages (PR #11, 13 Dec 2026): reviewed English Privacy Policy and English consent banner text on lang=en pages. #browser-storage anchor, single GA tag and consent contract preserved."
   },
   "tarotschool-model/index.html": {
     "review_sha256": "0b80bfc10b387b9a697ad716cb781f7918a275d273cfcaf35428ed601f32ff19",
     "scope": "User-authorized legal package v2 installation: full policy, payment refund notice, consent text and documented cookie lifetime. Existing registration URLs and GA consent contract preserved."
   },
   "privacy/index.html": {
-    "review_sha256": "54e5231244179c9b352d667f26e43ebd2cf05d1415a068fede8593efa8423c5e",
-    "scope": "User-authorized legal package v2 installation: full policy, payment refund notice, consent text and documented cookie lifetime. Existing registration URLs and GA consent contract preserved."
+    "review_sha256": "a1d0e4f48e6f59e10bd383070eba75e75d365d4625239b1829e94a0c97d88a46",
+    "scope": "User-authorized English legal pages (PR #11, 13 Dec 2026): reviewed English Privacy Policy and English consent banner text on lang=en pages. #browser-storage anchor, single GA tag and consent contract preserved."
   }
 }

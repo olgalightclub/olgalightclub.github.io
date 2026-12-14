@@ -55,3 +55,9 @@ Products, prices, series, bundles, covers, audio upload (full recordings to the 
 Still TEST Supabase project; no secrets here. Server side: olgalightclub/olgalight-cabinet commit 7222e4e.
 Verified: local Chrome end-to-end tests (cabinet and admin) passed; scripts/check-site.py PASS.
 Rollback: revert this merge.
+
+## 14 December 2026: protected-file check after English legal pages
+PR #11 intentionally changed protected files privacy/index.html and analytics-consent.js (English Privacy Policy; English consent banner on lang=en pages), but did not record their reviewed hashes, so scripts/check-site.py failed on main.
+Recorded the new reviewed SHA-256 in docs/revision-scoped-changes.json. No page or script content changed. Baseline hashes in docs/baseline-sha256.json are unchanged.
+Verified: scripts/check-site.py PASS; scripts/check-consent.cjs PASS; node --check analytics-consent.js.
+Rollback: revert this merge.
