@@ -8,7 +8,7 @@
     "scope": "User-authorized legal package v2 installation: full policy, payment refund notice, consent text and documented cookie lifetime. Existing registration URLs and GA consent contract preserved."
   },
   "privacy/index.html": {
-    "review_sha256": "54e5231244179c9b352d667f26e43ebd2cf05d1415a068fede8593efa8423c5e",
-    "scope": "User-authorized legal package v2 installation: full policy, payment refund notice, consent text and documented cookie lifetime. Existing registration URLs and GA consent contract preserved."
+    "review_sha256": "a5eb178bab2bf164e1f35f9c87343a252a0c825fa507c7f25e55cba608407f52",
+    "reason": "15 December 2026: user-authorized Sender subscription migration; historical Mailchimp retention disclosed."
   }
 }
