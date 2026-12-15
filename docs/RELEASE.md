@@ -60,3 +60,7 @@ Rollback: revert this merge.
 ## Open access: Flowing Breath
 
 Catalog /library/ and full practice /library/dyhanie-potokami/ with approved copy, cover and 11-minute audio. No registration or payment. Homepage entry and sitemap updated. Base/rollback b16edd9336342b8fb1813f2e259d7fcfcae1fc76. Existing external routes preserved. Consent test passed; two pre-existing protected hash mismatches remain unchanged. Local browser unavailable; production playback and layout verification follows deployment.
+
+
+## Sender subscription migration, 15 December 2026
+Published Sender form azmp98 replaces both homepage Mailchimp positions. One shared embed preserves entered values while moving between invitation and inline slot. Hosted-form fallback provided. Privacy updated for Sender and historical Mailchimp records. Rollback: 515dd1c664613489206c90040afb9bb5d067ed5b. Consent unit checks passed; site checks retain a pre-existing analytics-consent hash mismatch. Local browser unavailable; production UI checked after release. No test subscription submitted. Meditations and account deferred.
