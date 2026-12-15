@@ -55,3 +55,8 @@ Products, prices, series, bundles, covers, audio upload (full recordings to the 
 Still TEST Supabase project; no secrets here. Server side: olgalightclub/olgalight-cabinet commit 7222e4e.
 Verified: local Chrome end-to-end tests (cabinet and admin) passed; scripts/check-site.py PASS.
 Rollback: revert this merge.
+
+
+## Open access: Flowing Breath
+
+Catalog /library/ and full practice /library/dyhanie-potokami/ with approved copy, cover and 11-minute audio. No registration or payment. Homepage entry and sitemap updated. Base/rollback b16edd9336342b8fb1813f2e259d7fcfcae1fc76. Existing external routes preserved. Consent test passed; two pre-existing protected hash mismatches remain unchanged. Local browser unavailable; production playback and layout verification follows deployment.
