@@ -14,7 +14,7 @@ Shared styles/scripts: assets/site.css and assets/site.js. Content is rendered i
 Primary turquoise #0B8C87; near-white milk background, not beige. Orange CTA, lavender meditative sections. October lavender-first palette is superseded.
 V1 implementation tokens: background #FAFBF9, orange #D95C20, lavender #ECEAF5, ink #174744. These supporting hex values are implementation choices, not separately recovered approvals.
 Playfair Display headings, Figtree body with system fallbacks. Accessible focus, readable mobile text, reduced-motion support.
-Ten codes: attention, energy, freedom, abundance, money, visibility, intuition, purpose, transformation, reality. Magic Camp is separate and works across codes.
+Latest user decision, 16 December 2026: nine codes: spirit, soul, freedom, knowledge, energy, emotion, body, consciousness, love. Spirit is central; Love is the foundation. Use the approved Russian descriptions verbatim. The former ten-code taxonomy and Attention-centered diagram are superseded. Keep legacy URLs and saved local selections functional; do not silently remap or delete them. Magic Camp is separate and works across codes.
 «Выдыхай» is an independent year-round product. Its standalone landing page is out of this task's scope.
 
 ## Protected production contracts
@@ -30,3 +30,4 @@ Run scripts/check-site.py and scripts/check-browser.cjs against a local HTTP ser
 Do not claim remote services, transaction completion, analytics ingestion or attribution verified from an HTTP response alone.
 Work on a branch. Publish only tested changes; keep rollback commit and record limitations in docs/RELEASE.md and Notion.
 Never put private access links, user records, credentials or confidential team discussions into this public repository.
+
