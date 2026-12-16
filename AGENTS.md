@@ -31,3 +31,7 @@ Do not claim remote services, transaction completion, analytics ingestion or att
 Work on a branch. Publish only tested changes; keep rollback commit and record limitations in docs/RELEASE.md and Notion.
 Never put private access links, user records, credentials or confidential team discussions into this public repository.
 
+
+
+## Bilingual pages, 16 December 2026
+Home, the nine-code catalog/detail pages and the browser-saved codes page have paired Russian and English URLs. Russian URLs remain unchanged; English pages live under /en/. Use manual, natural English translations, retain Olga’s spiritual vocabulary and avoid invented promises. Keep reciprocal RU/EN switches, canonical and hreflang links. The existing programs, videos, blog and newsletter remain Russian and are labeled honestly on English pages. Legal documents stay English-only. Preserve original form/payment/UTM routes and both languages’ shared consent storage.

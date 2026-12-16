@@ -17,9 +17,11 @@ dialog.showModal();
 }));
 dialog?.querySelector('.llc-dialog-close').addEventListener('click',()=>dialog.close());
 dialog?.addEventListener('close',()=>trigger?.focus());
+const english=document.documentElement.lang==='en';
 const preference=matchMedia('(prefers-reduced-motion: reduce)');
-function pause(paused){system.classList.toggle('llc-paused',paused);toggle.setAttribute('aria-pressed',String(paused));toggle.textContent=paused?'Включить движение':'Остановить движение'}
+function pause(paused){system.classList.toggle('llc-paused',paused);toggle.setAttribute('aria-pressed',String(paused));toggle.textContent=paused?(english?'Resume animation':'Включить движение'):(english?'Pause animation':'Остановить движение')}
 pause(preference.matches);
 preference.addEventListener('change',event=>pause(event.matches));
 toggle.addEventListener('click',()=>pause(!system.classList.contains('llc-paused')));
 })();
+
