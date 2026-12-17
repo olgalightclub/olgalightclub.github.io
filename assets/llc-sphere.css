@@ -1,10 +1,10 @@
 /* Light Life Codes: living sphere, shared by the Russian and English maps. */
 .llc-living{max-width:1120px;margin:auto;color:#174744}
-.llc-living-layout{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.llc-living-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:center}
 .llc-living-visual,.llc-living-copy{min-width:0}
 .llc-living-visual h2{font-size:clamp(23px,2.5vw,34px);margin:0 0 4px;text-align:center}
 .llc-living-hint{text-align:center;margin:0;color:#52716f;font-size:15px;line-height:1.5}
-.llc-living-svg{width:100%!important;max-width:610px;height:auto!important;margin:auto;display:block;fill:none;stroke:none;overflow:visible;isolation:isolate}
+.llc-living-svg{width:100%!important;max-width:610px;height:auto!important;margin:auto;display:block;fill:none;stroke:none;overflow:visible;isolation:isolate;background:radial-gradient(ellipse at center,#fffdf7 0%,rgba(255,253,247,.76) 48%,rgba(255,253,247,0) 73%)}
 .llc-living-svg text{font-family:Manrope,Arial,sans-serif;stroke:none;text-anchor:middle;pointer-events:none}
 .llc-living-svg .llc-orb{cursor:pointer;outline:none;text-decoration:none}
 .llc-living-svg .llc-orb-bg{transition:stroke-width .2s,fill-opacity .2s}
@@ -38,3 +38,7 @@
 .llc-detail .llc-related{display:flex;gap:12px;flex-wrap:wrap;font-size:15px;margin-top:12px}
 @media(max-width:760px){.llc-living-layout{grid-template-columns:1fr;gap:22px}.llc-living-visual h2{font-size:26px}.llc-living-svg{max-width:470px}.llc-living-copy{padding:2px 2px 0}.llc-living-selection{padding-left:14px}.llc-living-title{font-size:35px!important}.llc-living-tagline{font-size:24px}.llc-living-svg .llc-orb-bg{stroke-width:1.3}.llc-living-toggle{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.llc-living-svg .llc-orb-bg{transition:none}}
+
+/* As consciousness expands, open ribbons extend beyond the sphere. */
+.llc-living-svg .llc-expanding-streams{pointer-events:none}
+@media(max-width:760px){.llc-living-svg{width:calc(100% + 20px)!important;max-width:490px;margin-left:auto;margin-right:auto;overflow:hidden}.llc-living-visual{overflow:clip;overflow-clip-margin:10px}.llc-living-svg text{font-weight:600}}
