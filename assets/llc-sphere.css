@@ -42,3 +42,5 @@
 /* As consciousness expands, open ribbons extend beyond the sphere. */
 .llc-living-svg .llc-expanding-streams{pointer-events:none}
 @media(max-width:760px){.llc-living-svg{width:calc(100% + 20px)!important;max-width:490px;margin-left:auto;margin-right:auto;overflow:hidden}.llc-living-visual{overflow:clip;overflow-clip-margin:10px}.llc-living-svg text{font-weight:600}}
+
+@media(max-width:510px){.llc-living-svg{margin-inline:-10px}}
