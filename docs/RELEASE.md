@@ -64,3 +64,8 @@ Catalog /library/ and full practice /library/dyhanie-potokami/ with approved cop
 
 ## Sender subscription migration, 15 December 2026
 Published Sender form azmp98 replaces both homepage Mailchimp positions. One shared embed preserves entered values while moving between invitation and inline slot. Hosted-form fallback provided. Privacy updated for Sender and historical Mailchimp records. Rollback: 515dd1c664613489206c90040afb9bb5d067ed5b. Consent unit checks passed; site checks retain a pre-existing analytics-consent hash mismatch. Local browser unavailable; production UI checked after release. No test subscription submitted. Meditations and account deferred.
+
+
+## 18 December 2026: cabinet email-entry repair
+
+User-authorised test entry update: persist the pending email OTP step across returns from mail, collect/display profile names, apply the reviewed milk/white cabinet styling and offer optional updates via the existing subscription form. No payment activation, schema or access-policy changes. Verification and acceptance limits are in MEDITATION-STORE-CABINET-UI.md. Rollback: revert the cabinet UI/auth PR merge; pre-change main 3ea3ee1b65a835d6ec9a61fa215bf4b66a0d3117.
