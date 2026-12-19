@@ -36,67 +36,160 @@ async function callFn(name, body) {
 }
 
 // ---------- вход ----------
-function loginView(message) {
-  const email = h("input", { type: "email", id: "email", autocomplete: "email", required: true, placeholder: "you@example.com" });
-  const status = h("div");
-  const sendBtn = h("button", { class: "btn", type: "submit" }, "Получить код");
+// Only the pending address and display name are stored, never the OTP or a session token.
+const LOGIN_KEY = "olgalight.pendingLogin.v1";
+const LOGIN_TTL = 15 * 60 * 1000;
+function readPendingLogin() {
+  try {
+    const p = JSON.parse(localStorage.getItem(LOGIN_KEY));
+    if (p && typeof p.email === "string" && Number.isFinite(p.sentAt) && Date.now() - p.sentAt < LOGIN_TTL) return p;
+    localStorage.removeItem(LOGIN_KEY);
+  } catch { /* Browser storage can be unavailable. */ }
+  return null;
+}
+function savePendingLogin(p) { try { localStorage.setItem(LOGIN_KEY, JSON.stringify(p)); } catch {} }
+function clearPendingLogin() { try { localStorage.removeItem(LOGIN_KEY); } catch {} }
+function displayNames(user, profile) {
+  const meta = user.user_metadata ?? {};
+  return { first: meta.first_name || profile?.name?.split(" ")[0] || "", last: meta.last_name || "" };
+}
 
+function loginView(message, registration = true) {
+  const email = h("input", { type: "email", id: "email", autocomplete: "email", required: true, placeholder: "you@example.com" });
+  const first = h("input", { type: "text", id: "first-name", autocomplete: "given-name", required: true, maxlength: "80" });
+  const last = h("input", { type: "text", id: "last-name", autocomplete: "family-name", required: true, maxlength: "80" });
+  const status = h("div", { role: "status" });
+  const sendBtn = h("button", { class: "btn", type: "submit" }, "Получить код");
   const form = h("form", {
     onsubmit: async (e) => {
       e.preventDefault();
-      sendBtn.disabled = true;
+      if (sendBtn.disabled) return;
       const addr = email.value.trim().toLowerCase();
-      const { error } = await sb.auth.signInWithOtp({
-        email: addr, options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}/account/` },
-      });
-      sendBtn.disabled = false;
-      // Письмо с кодом только что уже отправлено (например, сразу после оплаты): просто ждём код.
-      if (error && error.code === "over_email_send_rate_limit") { codeStep(addr, true); return; }
-      if (error) { status.replaceChildren(notice("Не получилось отправить письмо. Попробуйте через минуту.", true)); return; }
-      codeStep(addr);
+      const names = registration ? { firstName: first.value.trim(), lastName: last.value.trim() } : {};
+      if (registration && (!names.firstName || !names.lastName)) {
+        status.replaceChildren(notice("Укажите имя и фамилию.", true)); return;
+      }
+      sendBtn.disabled = true;
+      try {
+        const { error } = await sb.auth.signInWithOtp({
+          email: addr, options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}/account/`,
+            ...(registration ? { data: { first_name: names.firstName, last_name: names.lastName } } : {}) },
+        });
+        if (error) {
+          status.replaceChildren(notice(error.code === "over_email_send_rate_limit"
+            ? "Подождите минуту перед повторной отправкой. Если код уже пришёл, нажмите «У меня уже есть код»."
+            : "Не получилось отправить письмо. Попробуйте через минуту.", true));
+          return;
+        }
+        savePendingLogin({ email: addr, ...names, sentAt: Date.now() });
+        codeStep(addr);
+      } catch {
+        status.replaceChildren(notice("Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.", true));
+      } finally { sendBtn.disabled = false; }
     },
   },
-    h("label", { for: "email" }, "Ваш email"),
-    email,
+    registration ? [h("label", { for: "first-name" }, "Имя"), first, h("label", { for: "last-name" }, "Фамилия"), last] : null,
+    h("label", { for: "email" }, "Ваш email"), email,
     h("div", { class: "row" }, sendBtn),
-    h("p", { class: "muted" }, "Пароль не нужен: мы пришлём на почту код для входа. Если покупали через Stripe, укажите email, который вводили при оплате."),
+    h("p", { class: "muted" }, "Пароль не нужен. Пришлём на почту код для входа. Если уже покупали практики, укажите email, который вводили при оплате."),
+    h("button", { type: "button", class: "link", onclick: () => {
+      if (!email.reportValidity()) return;
+      savePendingLogin({ email: email.value.trim().toLowerCase(), sentAt: Date.now() });
+      codeStep(email.value.trim().toLowerCase());
+    } }, "У меня уже есть код"),
   );
-
   const tgBox = CONFIG.telegramEnabled ? h("div", { id: "tg-login" }) : null;
   render(
-    h("h1", {}, "Личный кабинет"),
-    h("p", { class: "muted" }, "Здесь хранится всё, что вы купили или получили: медитации, курсы, программы. Заходите и слушайте, когда захотите."),
+    h("h1", {}, registration ? "Знакомство с вами" : "Личный кабинет"),
+    h("p", { class: "muted" }, "Ваши медитативные практики, курсы и сохранённые коды в одном месте."),
     message ? notice(message) : null,
-    h("div", { class: "card" }, form, status),
-    tgBox ? h("p", { class: "divider" }, "или") : null,
-    tgBox ? h("div", { class: "card" },
-      h("p", {}, h("b", {}, "Покупали в рублях через Telegram?"), " Войдите через Telegram, покупки появятся автоматически.") ,
-      tgBox) : null,
+    h("div", { class: "card login-card" }, form, status,
+      h("p", {}, h("button", { type: "button", class: "link", onclick: () => loginView(null, !registration) },
+        registration ? "У меня уже есть аккаунт" : "Впервые здесь? Создать аккаунт"))),
+    tgBox ? h("div", { class: "card" }, tgBox) : null,
   );
   if (tgBox) mountTelegramWidget(tgBox, "login");
 }
 
-function codeStep(addr, alreadySent = false) {
-  const code = h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "10", id: "code", required: true });
-  const status = h("div");
+function codeStep(addr) {
+  const code = h("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "10", id: "code", required: true, pattern: "[0-9]{6,10}" });
+  const status = h("div", { role: "status" });
   const btn = h("button", { class: "btn", type: "submit" }, "Войти");
   render(
-    h("h1", {}, "Проверьте почту"),
-    h("p", {}, alreadySent ? "Письмо с кодом уже отправлено на " : "Мы отправили письмо на ", h("b", {}, addr),
-      ". Введите код из письма или просто нажмите в нём на кнопку."),
-    h("div", { class: "card" }, h("form", {
+    h("h1", {}, "Введите код из письма"),
+    h("p", {}, "Код для входа на ", h("b", {}, addr), ". Можно перейти в почту и вернуться: поле для кода останется здесь."),
+    h("div", { class: "card login-card" }, h("form", {
       onsubmit: async (e) => {
         e.preventDefault();
+        if (btn.disabled) return;
         btn.disabled = true;
-        const { error } = await sb.auth.verifyOtp({ email: addr, token: code.value.trim(), type: "email" });
-        btn.disabled = false;
-        if (error) status.replaceChildren(notice("Код не подошёл или устарел. Запросите новый.", true));
+        try {
+          const { error } = await sb.auth.verifyOtp({ email: addr, token: code.value.replace(/\s/g, ""), type: "email" });
+          if (error) { status.replaceChildren(notice("Код не подошёл или устарел. Проверьте последнее письмо или запросите новый код.", true)); return; }
+          await route();
+        } catch { status.replaceChildren(notice("Не удалось войти. Проверьте соединение и попробуйте ещё раз.", true)); }
+        finally { btn.disabled = false; }
       },
     }, h("label", { for: "code" }, "Код из письма"), code, h("div", { class: "row" }, btn,
-      h("button", { type: "button", class: "link", onclick: () => loginView() }, "Изменить email"))), status),
+      h("button", { type: "button", class: "link", onclick: () => { clearPendingLogin(); loginView(); } }, "Другой email или новый код"))), status),
     h("p", { class: "muted" }, "Письма нет? Проверьте «Спам» и «Промоакции»."),
   );
+  code.addEventListener("input", () => { code.value = code.value.replace(/\s/g, ""); });
   code.focus();
+}
+
+async function saveNames(user, firstName, lastName) {
+  const name = [firstName, lastName].filter(Boolean).join(" ");
+  // Display metadata is never used to grant access or determine an account role.
+  const { error: authError } = await sb.auth.updateUser({ data: { first_name: firstName, last_name: lastName } });
+  if (authError) throw authError;
+  const { data, error } = await sb.from("profiles").update({ name }).eq("id", user.id).select("id").single();
+  if (error || !data) throw error || new Error("profile_not_saved");
+}
+function completeProfileView(user, names = {}) {
+  const first = h("input", { id: "first-name", type: "text", autocomplete: "given-name", required: true, maxlength: "80", value: names.first || "" });
+  const last = h("input", { id: "last-name", type: "text", autocomplete: "family-name", required: true, maxlength: "80", value: names.last || "" });
+  const status = h("div", { role: "status" });
+  const btn = h("button", { class: "btn", type: "submit" }, "Продолжить");
+  render(h("h1", {}, "Давайте познакомимся"), h("p", {}, "Как вас зовут? Будем обращаться к вам по имени."),
+    h("div", { class: "card login-card" }, h("form", { onsubmit: async (e) => {
+      e.preventDefault();
+      const f = first.value.trim(), l = last.value.trim();
+      if (!f || !l || btn.disabled) return;
+      btn.disabled = true;
+      try { await saveNames(user, f, l); clearPendingLogin(); await route(); }
+      catch { status.replaceChildren(notice("Не получилось сохранить имя. Попробуйте ещё раз.", true)); }
+      finally { btn.disabled = false; }
+    } }, h("label", { for: "first-name" }, "Имя"), first,
+      h("label", { for: "last-name" }, "Фамилия"), last,
+      h("p", { class: "muted" }, user.email || ""), h("div", { class: "row" }, btn)), status));
+}
+
+function newsletterCard(user, profile) {
+  const key = `olgalight.newsletterPrompt.v1.${user.id}`;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(key) === "dismissed"; } catch {}
+  const firstName = displayNames(user, profile).first;
+  const form = h("form", { action: "https://mailchi.us17.list-manage.com/subscribe/post", method: "post", target: "_blank", rel: "noopener" },
+    h("input", { type: "hidden", name: "u", value: "0c55be8130b15e6921b5e93b4" }),
+    h("input", { type: "hidden", name: "id", value: "080aca0a28" }),
+    h("label", { for: "newsletter-name" }, "Имя"), h("input", { id: "newsletter-name", name: "MERGE1", autocomplete: "given-name", required: true, value: firstName }),
+    h("label", { for: "newsletter-email" }, "Email для обновлений"), h("input", { id: "newsletter-email", name: "MERGE0", type: "email", autocomplete: "email", required: true, value: isTgEmail(user.email) ? "" : user.email || "" }),
+    h("div", { class: "newsletter-trap", "aria-hidden": "true" }, h("input", { type: "text", name: "b_email", tabindex: "-1", autocomplete: "off" })),
+    h("div", { class: "row" }, h("button", { class: "btn", type: "submit" }, "Подписаться на обновления")),
+    h("p", { class: "hint muted" }, "Нажимая «Подписаться», вы соглашаетесь получать письма от Olga Light. Отписаться можно в любом письме. ", h("a", { href: "/privacy/" }, "О данных")));
+  const details = h("details", {}, h("summary", {}, "Подписаться на обновления"), form);
+  const box = h("aside", { class: "card newsletter-card", "aria-label": "Обновления Olga Light" },
+    h("h2", {}, "Чтобы нам не теряться"), h("p", {}, "Подпишись на обновления. Буду рассказывать о новых практиках и встречах."), details);
+  if (!dismissed) {
+    box.classList.add("newsletter-prompt");
+    const close = h("button", { type: "button", class: "link newsletter-close", "aria-label": "Закрыть приглашение", onclick: () => {
+      try { localStorage.setItem(key, "dismissed"); } catch {}
+      box.classList.remove("newsletter-prompt"); close.remove();
+    } }, "Позже");
+    box.prepend(close);
+  }
+  return box;
 }
 
 // Telegram Login Widget. mode: "login" (вход) или "link" (привязка к текущему аккаунту).
@@ -181,7 +274,7 @@ async function libraryView(user) {
 
   const tile = (p) => h("a", { href: `?product=${encodeURIComponent(p.slug)}`, class: "item" },
     p.cover_url ? h("img", { src: p.cover_url, alt: "", loading: "lazy" }) : h("div", { class: "ph" }),
-    h("h3", {}, p.title),
+    h("h3", { class: p.cover_url && p.type === "meditation" ? "sr-only" : null }, p.title),
     p.subtitle ? h("span", { class: "muted" }, p.subtitle) : null,
     h("span", { class: "item-cta" }, p.type === "meditation" ? "Продолжить погружение" : "Продолжить обучение"));
 
@@ -201,9 +294,10 @@ async function libraryView(user) {
 
   render(
     h("h1", {}, "Мой личный кабинет"),
-    h("p", { class: "muted" }, profile?.name ? `Добро пожаловать, ${profile.name}!` : "Добро пожаловать!"),
-    params.get("paid") ? notice("Спасибо! Оплата прошла. Покупка появится здесь в течение минуты, обновите страницу, если её ещё нет.") : null,
+    h("p", { class: "muted" }, displayNames(user, profile).first ? `Добро пожаловать, ${displayNames(user, profile).first}!` : "Добро пожаловать!"),
+    params.get("paid") ? notice("Проверяем статус покупки. Подтверждённые покупки появятся в вашем кабинете.") : null,
     h("div", { class: "sections" }, section(SECTIONS[0]), section(SECTIONS[1]), codesSection),
+    newsletterCard(user, profile),
     h("p", { class: "sub-nav" },
       h("a", { href: "?view=history" }, "История покупок"), " · ", h("a", { href: "?view=profile" }, "Мой профиль"),
       profile?.role === "admin" ? [" · ", h("a", { href: "admin/" }, "Админ-панель")] : null),
@@ -231,22 +325,26 @@ async function historyView() {
 
 async function profileView(user) {
   const { data: profile } = await sb.from("profiles").select("name, telegram_user_id").eq("id", user.id).single();
-  const name = h("input", { type: "text", id: "name", value: profile?.name ?? "", maxlength: "80", autocomplete: "name" });
-  const status = h("div");
-  render(
-    h("a", { href: "./" }, "← Мой кабинет"),
-    h("h1", {}, "Мой профиль"),
-    h("div", { class: "card" },
-      h("p", { style: "margin-top:0" }, "Email: ", h("b", {}, isTgEmail(user.email) ? "вход через Telegram" : user.email)),
+  const names = displayNames(user, profile);
+  const first = h("input", { type: "text", id: "profile-first", value: names.first, maxlength: "80", autocomplete: "given-name", required: true });
+  const last = h("input", { type: "text", id: "profile-last", value: names.last, maxlength: "80", autocomplete: "family-name", required: true });
+  const status = h("div", { role: "status" });
+  const btn = h("button", { class: "btn", type: "submit" }, "Сохранить");
+  render(h("a", { href: "./" }, "← Мой кабинет"), h("h1", {}, "Мой профиль"),
+    h("div", { class: "card login-card" },
+      h("p", {}, "Email: ", h("b", {}, isTgEmail(user.email) ? "вход через Telegram" : user.email)),
       h("form", { onsubmit: async (e) => {
         e.preventDefault();
-        const { error } = await sb.from("profiles").update({ name: name.value.trim() || null }).eq("id", user.id);
-        status.replaceChildren(notice(error ? "Не удалось сохранить." : "Сохранено.", !!error));
-      } }, h("label", { for: "name" }, "Как к вам обращаться"), name,
-        h("div", { class: "row" }, h("button", { class: "btn", type: "submit" }, "Сохранить"))),
-      status),
-    CONFIG.telegramEnabled ? settingsBlock(profile) : null,
-  );
+        const f = first.value.trim(), l = last.value.trim();
+        if (!f || !l || btn.disabled) return;
+        btn.disabled = true;
+        try { await saveNames(user, f, l); status.replaceChildren(notice("Сохранено.")); }
+        catch { status.replaceChildren(notice("Не удалось сохранить. Попробуйте ещё раз.", true)); }
+        finally { btn.disabled = false; }
+      } }, h("label", { for: "profile-first" }, "Имя"), first,
+        h("label", { for: "profile-last" }, "Фамилия"), last,
+        h("div", { class: "row" }, btn)), status),
+    CONFIG.telegramEnabled ? settingsBlock(profile) : null);
 }
 
 function settingsBlock(profile) {
@@ -280,8 +378,8 @@ async function productView(user, slug) {
   render(
     back,
     h("div", { class: "card med" },
-      p.cover_url ? h("img", { class: "product-cover", src: p.cover_url, alt: p.title }) : null,
-      h("h1", {}, p.title),
+      p.cover_url ? h("img", { class: "product-cover", src: p.cover_url, alt: "" }) : null,
+      h("h1", { class: p.cover_url ? "sr-only" : null }, p.title),
       p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
       p.description ? h("p", {}, p.description) : null,
       ...assets.map((a) => track(a)),
@@ -324,13 +422,33 @@ function track(asset) {
 
 // ---------- маршрутизация ----------
 let claimed = false;
+let routeRevision = 0;
 let shownFor; // для какого пользователя уже показан экран (undefined = ещё ничего)
 async function route() {
+  const revision = ++routeRevision;
   const { data: { session } } = await sb.auth.getSession();
+  if (revision !== routeRevision) return;
   shownFor = session?.user.id ?? null;
   const logout = document.getElementById("logout");
-  if (!session) { logout.hidden = true; loginView(params.get("get") ? "Войдите, и подарок сразу появится в вашем кабинете." : params.get("paid") ? "Оплата прошла! Мы отправили письмо с кодом на email, который вы указали при оплате. Введите этот email ниже." : null); return; }
+  if (!session) { logout.hidden = true; const pending = readPendingLogin(); if (pending) { codeStep(pending.email); return; } loginView(params.get("get") ? "Войдите, и подарок сразу появится в вашем кабинете." : params.get("paid") ? "Войдите с email, который указали при оплате, чтобы проверить покупку." : null); return; }
   logout.hidden = false;
+  try {
+    const { data: profile, error } = await sb.from("profiles").select("name").eq("id", session.user.id).single();
+    if (revision !== routeRevision) return;
+    if (error) throw error;
+    const pending = readPendingLogin();
+    const names = displayNames(session.user, profile);
+    if (pending?.email === session.user.email?.toLowerCase() && pending.firstName && pending.lastName) {
+      await saveNames(session.user, pending.firstName, pending.lastName);
+      session.user.user_metadata = { ...session.user.user_metadata, first_name: pending.firstName, last_name: pending.lastName };
+      clearPendingLogin();
+    } else if (!names.first || !names.last) {
+      completeProfileView(session.user, names); return;
+    } else { clearPendingLogin(); }
+  } catch {
+    render(notice("Не удалось загрузить профиль. Обновите страницу.", true)); return;
+  }
+  if (revision !== routeRevision) return;
   let slug = params.get("product");
   if (!claimed) {
     claimed = true;
@@ -350,7 +468,7 @@ async function route() {
   }
 }
 
-document.getElementById("logout").addEventListener("click", async () => { await sb.auth.signOut(); location.href = "./"; });
+document.getElementById("logout").addEventListener("click", async () => { clearPendingLogin(); await sb.auth.signOut(); location.href = "./"; });
 // Перерисовываем только если вошёл/вышел другой человек: supabase-js повторяет SIGNED_IN
 // при возврате на вкладку, и без этой проверки форма профиля сбрасывалась бы во время ввода.
 sb.auth.onAuthStateChange((event, session) => {
