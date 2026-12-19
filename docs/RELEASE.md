@@ -75,3 +75,9 @@ User-authorised test entry update: persist the pending email OTP step across ret
 Added two public Olga Light YouTube videos at the beginning of the existing homepage video carousel, on both / and /en/: PawEPd4Hj-Q and 7BtPD2awkZE. Existing three videos retained. Original YouTube thumbnails load lazily; links open YouTube in a new tab. English page labels the recordings as Russian.
 Validation: verified YouTube identity/public availability; exact insertion-only comparison confirms all prior HTML/scripts/links are preserved. Standard local checks were attempted: check-site.py cannot validate the incomplete historical local checkout (missing newer production routes); check-browser.cjs cannot launch the missing Chromium binary. Production browser verification follows deployment. No transactions or signup submissions performed.
 Rollback: revert this PR; base cb4e9a5aacaa95a252361cc8e0eceb86479522a9.
+
+## 19 December 2026: open morning practice from «Выдыхай»
+
+Added /library/vydykhay-morning/ and a second open-access catalog card; the existing native morning MP3 (205.68 seconds) and original ritual illustration are reused without re-upload. YouTube PFelKbfGuvc is available as an alternative. The original landing morning ritual now links to the practice, with a reciprocal link back to the daily rituals. No checkout, existing program text, existing practice, consent, or domain changes. Sitemap expanded.
+Validation: source tree matched current main; local HTTP route/anchor/asset checks, MP3 duration, unchanged protected files and sitemap parsing passed. The repository's check-site.py retains its documented pre-existing consent hash mismatch; check-browser.cjs cannot start because the Chromium executable is unavailable in this environment. Live playback and visual verification follow deployment.
+Rollback: revert the release merge; base de0abe4f0d26a3be1a58145a6748f2a3d45da479.
