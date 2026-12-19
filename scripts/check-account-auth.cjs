@@ -35,6 +35,9 @@ async function boot({ pending, session: initialSession = null, otpError = null, 
 }
 (async()=>{
  const x=await boot();const d=x.w.document;
+ assert.equal(d.querySelector('h1').textContent,'Вход в личный кабинет');
+ assert.deepEqual([...d.querySelectorAll('#app label')].map(x=>x.textContent),['Имя','Фамилия','Email']);
+ assert.deepEqual([...d.querySelectorAll('#app button')].map(x=>x.textContent),['Получить код']);
  assert(d.querySelector('#first-name') && d.querySelector('#last-name'));
  d.querySelector('#first-name').value='Анна';d.querySelector('#last-name').value='Светлова';d.querySelector('#email').value='anna@example.test';
  await x.submit();assert(d.querySelector('#code'));assert.equal(x.calls.sent.length,1);
@@ -54,7 +57,7 @@ async function boot({ pending, session: initialSession = null, otpError = null, 
  assert(bad.w.document.querySelector('#code'));assert(bad.w.document.body.textContent.includes('Код не подошёл'));
  const expired=await boot({pending:{...pending,sentAt:Date.now()-16*60*1000}});assert(!expired.w.document.querySelector('#code'));
  const existing=await boot({session:{user:{id:'known-user',email:'known@example.test',user_metadata:{}}}});
- assert(existing.w.document.body.textContent.includes('Давайте познакомимся'),'old profiles collect missing names without sending a second OTP');
+ assert(existing.w.document.querySelector('#last-name'),'old profiles collect missing names without sending a second OTP');
  for(const t of [x,refreshed,bad,expired,existing])t.w.close();
  console.log('PASS: registration names, pending OTP across auth events/reroute/reload, successful sign-in, expired OTP, profile completion, personalised greeting, optional newsletter and dismissal. No live submissions.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
