@@ -182,7 +182,8 @@ async function libraryView(user) {
   const tile = (p) => h("a", { href: `?product=${encodeURIComponent(p.slug)}`, class: "item" },
     p.cover_url ? h("img", { src: p.cover_url, alt: "", loading: "lazy" }) : h("div", { class: "ph" }),
     h("h3", {}, p.title),
-    p.subtitle ? h("span", { class: "muted" }, p.subtitle) : null);
+    p.subtitle ? h("span", { class: "muted" }, p.subtitle) : null,
+    h("span", { class: "item-cta" }, p.type === "meditation" ? "Продолжить погружение" : "Продолжить обучение"));
 
   const section = (sec) => {
     const items = mine.filter((p) => sec.types.includes(p.type));
@@ -264,7 +265,7 @@ function settingsBlock(profile) {
 async function productView(user, slug) {
   const back = h("a", { href: "./" }, "← Мой кабинет");
   const { data: p } = await sb.from("products")
-    .select("id, slug, title, subtitle, description, product_assets(id, kind, title, is_preview, duration_sec, sort)")
+    .select("id, slug, title, subtitle, description, cover_url, product_assets(id, kind, title, is_preview, duration_sec, sort)")
     .eq("slug", slug).maybeSingle();
   const { data: ent } = p
     ? await sb.from("entitlements").select("id").eq("product_id", p.id).is("revoked_at", null).maybeSingle()
@@ -279,6 +280,7 @@ async function productView(user, slug) {
   render(
     back,
     h("div", { class: "card med" },
+      p.cover_url ? h("img", { class: "product-cover", src: p.cover_url, alt: p.title }) : null,
       h("h1", {}, p.title),
       p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
       p.description ? h("p", {}, p.description) : null,
