@@ -69,3 +69,9 @@ Published Sender form azmp98 replaces both homepage Mailchimp positions. One sha
 ## 18 December 2026: cabinet email-entry repair
 
 User-authorised test entry update: persist the pending email OTP step across returns from mail, collect/display profile names, apply the reviewed milk/white cabinet styling and offer optional updates via the existing subscription form. No payment activation, schema or access-policy changes. Verification and acceptance limits are in MEDITATION-STORE-CABINET-UI.md. Rollback: revert the cabinet UI/auth PR merge; pre-change main 3ea3ee1b65a835d6ec9a61fa215bf4b66a0d3117.
+
+
+## 19 December 2026: two selected archive videos
+Added two public Olga Light YouTube videos at the beginning of the existing homepage video carousel, on both / and /en/: PawEPd4Hj-Q and 7BtPD2awkZE. Existing three videos retained. Original YouTube thumbnails load lazily; links open YouTube in a new tab. English page labels the recordings as Russian.
+Validation: verified YouTube identity/public availability; exact insertion-only comparison confirms all prior HTML/scripts/links are preserved. Standard local checks were attempted: check-site.py cannot validate the incomplete historical local checkout (missing newer production routes); check-browser.cjs cannot launch the missing Chromium binary. Production browser verification follows deployment. No transactions or signup submissions performed.
+Rollback: revert this PR; base cb4e9a5aacaa95a252361cc8e0eceb86479522a9.
