@@ -54,7 +54,7 @@ function displayNames(user, profile) {
   return { first: meta.first_name || profile?.name?.split(" ")[0] || "", last: meta.last_name || "" };
 }
 
-function loginView(message, registration = true) {
+function loginView() {
   const email = h("input", { type: "email", id: "email", autocomplete: "email", required: true, placeholder: "you@example.com" });
   const first = h("input", { type: "text", id: "first-name", autocomplete: "given-name", required: true, maxlength: "80" });
   const last = h("input", { type: "text", id: "last-name", autocomplete: "family-name", required: true, maxlength: "80" });
@@ -65,20 +65,26 @@ function loginView(message, registration = true) {
       e.preventDefault();
       if (sendBtn.disabled) return;
       const addr = email.value.trim().toLowerCase();
-      const names = registration ? { firstName: first.value.trim(), lastName: last.value.trim() } : {};
-      if (registration && (!names.firstName || !names.lastName)) {
+      const names = { firstName: first.value.trim(), lastName: last.value.trim() };
+      if (!names.firstName || !names.lastName) {
         status.replaceChildren(notice("Укажите имя и фамилию.", true)); return;
       }
       sendBtn.disabled = true;
       try {
         const { error } = await sb.auth.signInWithOtp({
           email: addr, options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}/account/`,
-            ...(registration ? { data: { first_name: names.firstName, last_name: names.lastName } } : {}) },
+            data: { first_name: names.firstName, last_name: names.lastName } },
         });
         if (error) {
           status.replaceChildren(notice(error.code === "over_email_send_rate_limit"
-            ? "Подождите минуту перед повторной отправкой. Если код уже пришёл, нажмите «У меня уже есть код»."
+            ? "Подождите минуту перед повторной отправкой."
             : "Не получилось отправить письмо. Попробуйте через минуту.", true));
+          if (error.code === "over_email_send_rate_limit") status.append(h("button", {
+            type: "button", class: "link", onclick: () => {
+              savePendingLogin({ email: addr, ...names, sentAt: Date.now() });
+              codeStep(addr);
+            }
+          }, "Ввести уже полученный код"));
           return;
         }
         savePendingLogin({ email: addr, ...names, sentAt: Date.now() });
@@ -88,24 +94,15 @@ function loginView(message, registration = true) {
       } finally { sendBtn.disabled = false; }
     },
   },
-    registration ? [h("label", { for: "first-name" }, "Имя"), first, h("label", { for: "last-name" }, "Фамилия"), last] : null,
-    h("label", { for: "email" }, "Ваш email"), email,
+    h("label", { for: "first-name" }, "Имя"), first,
+    h("label", { for: "last-name" }, "Фамилия"), last,
+    h("label", { for: "email" }, "Email"), email,
     h("div", { class: "row" }, sendBtn),
-    h("p", { class: "muted" }, "Пароль не нужен. Пришлём на почту код для входа. Если уже покупали практики, укажите email, который вводили при оплате."),
-    h("button", { type: "button", class: "link", onclick: () => {
-      if (!email.reportValidity()) return;
-      savePendingLogin({ email: email.value.trim().toLowerCase(), sentAt: Date.now() });
-      codeStep(email.value.trim().toLowerCase());
-    } }, "У меня уже есть код"),
   );
   const tgBox = CONFIG.telegramEnabled ? h("div", { id: "tg-login" }) : null;
   render(
-    h("h1", {}, registration ? "Знакомство с вами" : "Личный кабинет"),
-    h("p", { class: "muted" }, "Ваши медитативные практики, курсы и сохранённые коды в одном месте."),
-    message ? notice(message) : null,
-    h("div", { class: "card login-card" }, form, status,
-      h("p", {}, h("button", { type: "button", class: "link", onclick: () => loginView(null, !registration) },
-        registration ? "У меня уже есть аккаунт" : "Впервые здесь? Создать аккаунт"))),
+    h("h1", {}, "Вход в личный кабинет"),
+    h("div", { class: "card login-card" }, form, status),
     tgBox ? h("div", { class: "card" }, tgBox) : null,
   );
   if (tgBox) mountTelegramWidget(tgBox, "login");
@@ -151,7 +148,7 @@ function completeProfileView(user, names = {}) {
   const last = h("input", { id: "last-name", type: "text", autocomplete: "family-name", required: true, maxlength: "80", value: names.last || "" });
   const status = h("div", { role: "status" });
   const btn = h("button", { class: "btn", type: "submit" }, "Продолжить");
-  render(h("h1", {}, "Давайте познакомимся"), h("p", {}, "Как вас зовут? Будем обращаться к вам по имени."),
+  render(h("h1", {}, "Вход в личный кабинет"),
     h("div", { class: "card login-card" }, h("form", { onsubmit: async (e) => {
       e.preventDefault();
       const f = first.value.trim(), l = last.value.trim();
