@@ -63,7 +63,7 @@ textarea, select { width: 100%; padding: 12px 14px; font: inherit; border: 1px s
 .danger { color: #B0413E; }
 
 /* Shared visual language for the existing cabinet and its test storefront. */
-:root { --milk: #FAFBF9; --turq: #0B8C87; --line: #DCE7E1; --radius: 14px; }
+:root { --milk: #FBF8F2; --turq: #0B8C87; --line: #E7DFD1; --radius: 14px; }
 body { color: #254643; }
 .top { max-width: 1240px; margin: auto; padding: 24px 30px; }
 .brand { font: italic 30px/1.2 Georgia, serif; font-weight: 400; letter-spacing: 0; }
@@ -72,7 +72,7 @@ main { max-width: 1200px; padding: 40px 30px 60px; }
 h1 { font: 400 clamp(32px, 4vw, 48px)/1.16 Georgia, serif; margin-bottom: 18px; }
 h2 { font: 400 27px/1.25 Georgia, serif; }
 .card.med { background: #fff; }
-.item img, .item .ph { aspect-ratio: 3 / 2; object-fit: cover; background: #EDF6F0; }
+.item img, .item .ph { aspect-ratio: 3 / 2; object-fit: cover; background: #F3EDE2; }
 .item h3 { font: 400 23px/1.25 Georgia, serif; }
 .item-cta { display: inline-block; align-self: flex-start; margin-top: 8px;
   padding: 10px 15px; border-radius: 6px; background: #E87535; color: #342212;
@@ -99,7 +99,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .store-grid .btn { width: 100%; text-align: center; }
 .store-grid .row { align-items: stretch; }
 .store-grid .row > * { flex: 1 1 100%; }
-.store-open .card { background: #F0F8F4; }
+.store-open .card { background: #fff; }
 .store-open { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .series { margin-top: 36px; }
 .foot { max-width: 1140px; }
@@ -113,3 +113,18 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   .section { padding: 20px; }
   .section .grid { grid-template-columns: 1fr; }
 }
+
+/* Preserve accessible names when a signed cover already displays the title. */
+.sr-only { position: absolute !important; width: 1px !important; height: 1px !important;
+  margin: -1px !important; padding: 0 !important; overflow: hidden !important;
+  clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important; }
+.login-card { max-width: 620px; }
+.newsletter-card { position: relative; max-width: 680px; }
+.newsletter-card h2 { margin-top: 0; }
+.newsletter-card summary { cursor: pointer; color: var(--turq); font-weight: 600; }
+.newsletter-prompt { position: fixed; right: 24px; bottom: 24px; z-index: 30;
+  width: min(420px, calc(100vw - 40px)); max-height: 80vh; overflow: auto;
+  padding: 24px; box-shadow: 0 8px 35px #463b2622; border-color: #C7B48C; }
+.newsletter-close { float: right; margin: 0 0 12px 18px; font-size: 14px; }
+.newsletter-trap { position: absolute; left: -5000px; }
+.hint { line-height: 1.5; }
