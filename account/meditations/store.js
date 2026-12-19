@@ -31,6 +31,11 @@ function preview(asset) {
 
 function actions(p, owned) {
   const row = h("div", { class: "row" });
+  // The existing open practice stays accessible without account registration.
+  if (p.is_free && p.title?.trim().toLocaleLowerCase("ru-RU") === "дыхание потоками") {
+    row.append(h("a", { class: "btn", href: "/library/dyhanie-potokami/" }, "Слушать полностью"));
+    return row;
+  }
   if (owned) {
     row.append(h("a", { class: "btn", href: `${ACCOUNT}?product=${p.slug}` }, "Слушать в кабинете"));
     return row;
@@ -85,11 +90,14 @@ async function main() {
       actions(p, owned.has(p.id)));
   };
   // Группировка по сериям и темам («Сила» и т. п.); без серии — в конце, без заголовка.
-  const series = [...new Set(products.map((p) => p.series).filter(Boolean))];
-  const loose = products.filter((p) => !p.series);
+  const open = products.filter((p) => p.is_free);
+  const paid = products.filter((p) => !p.is_free);
+  const series = [...new Set(paid.map((p) => p.series).filter(Boolean))];
+  const loose = paid.filter((p) => !p.series);
+  const grid = (items, extra = "") => h("div", { class: `store-grid ${extra}`.trim() }, items.map(card));
   root.replaceChildren(
-    ...series.flatMap((name) => [h("h2", { class: "series" }, name), ...products.filter((p) => p.series === name).map(card)]),
-    ...(series.length && loose.length ? [h("h2", { class: "series" }, "Отдельные медитации")] : []),
-    ...loose.map(card));
+    ...(open.length ? [h("h2", { class: "series" }, "В открытом доступе"), grid(open, "store-open")] : []),
+    ...series.flatMap((name) => [h("h2", { class: "series" }, name), grid(paid.filter((p) => p.series === name))]),
+    ...(loose.length ? [h("h2", { class: "series" }, "Отдельные практики"), grid(loose)] : []));
 }
 main();
