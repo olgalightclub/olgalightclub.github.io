@@ -42,12 +42,20 @@ const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
     const fw=fixture.window;
     fw.HTMLMediaElement.prototype.load=function(){};
     fw.CONFIG=w.CONFIG;
-    fw.supabase=w.supabase;
+    const calls=[];
+    fw.supabase={createClient:()=>({...w.supabase.createClient(),functions:{invoke:async(name,opts)=>{calls.push({name,slug:opts.body.slug});return {data:{url:'https://untrusted.example.test'},error:null};}}})};
     fw.eval(helper+'\n'+store.replace('{ stripe: false, tribute: false }', '{ stripe: '+stripe+', tribute: '+tribute+' }'));
     await new Promise(r=>setTimeout(r,10));
     assert.equal(fw.document.body.textContent.includes('Купить $15'),stripe);
     assert.equal(fw.document.querySelectorAll('a[href*="payment"]').length,tribute?1:0);
+    if(stripe){
+      const buy=[...fw.document.querySelectorAll('button')].find(b=>b.textContent==='Купить $15');
+      buy.click(); await new Promise(r=>setTimeout(r,10));
+      assert.deepEqual(calls,[{name:'stripe-parents-live',slug:product.slug}]);
+      assert(fw.document.body.textContent.includes('Оплата сейчас недоступна'));
+      assert.equal(buy.disabled,false);assert.equal(fw.location.origin,'https://example.test');
+    } else assert.equal(calls.length,0);
     fixture.window.close();
   }
-  console.log('PASS: first-practice preview without asset rows, accessible title, approved copy, cancel status, error/retry and independent provider gates (off by default)');
+  console.log('PASS: first-practice preview without asset rows, accessible title, approved copy, cancel status, error/retry and independent provider gates (off by default), exact isolated checkout route and untrusted URL rejection');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
