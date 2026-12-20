@@ -266,11 +266,64 @@ async function accessView() {
   );
 }
 
+
+async function clubAccessView() {
+  const [{ data: memberships, error: loadError }, { data: people }] = await Promise.all([
+    sb.from("club_memberships").select("id,user_id,starts_at,ends_at,revoked_at,source,profiles(email,name)").order("created_at", { ascending: false }).limit(100),
+    sb.from("profiles").select("id,email,name").order("created_at", { ascending: false }).limit(300),
+  ]);
+  if (loadError) { render(notice("Не удалось загрузить клубный доступ: " + loadError.message, true)); return; }
+  const byId = new Map((people ?? []).map((p) => [p.id, p]));
+  const email = h("input", { type: "email", id: "club-email", required: true, placeholder: "email участника" });
+  const until = h("input", { type: "date", id: "club-until", required: true });
+  const source = h("input", { type: "text", id: "club-source", value: "Mighty", maxlength: "80" });
+  const status = h("div", { role: "status" });
+  const btn = h("button", { class: "btn", type: "submit" }, "Открыть клуб");
+  const active = (m) => !m.revoked_at && new Date(m.starts_at) <= new Date() && (!m.ends_at || new Date(m.ends_at) > new Date());
+  const rows = (memberships ?? []).map((m) => {
+    const p = byId.get(m.user_id);
+    return h("div", { class: "track admin-row" },
+      h("b", {}, p?.name || p?.email || m.user_id),
+      h("span", { class: "badge" + (active(m) ? " published" : "") }, active(m) ? "активно" : "закрыто"),
+      h("div", { class: "muted" }, [p?.email, m.source, m.ends_at ? "до " + new Date(m.ends_at).toLocaleDateString("ru-RU") : "без срока"].filter(Boolean).join(" · ")),
+      active(m) ? h("button", { class: "link danger", type: "button", onclick: async () => {
+        if (!confirm("Завершить участие в клубе? Разовые покупки сохранятся.")) return;
+        const { error } = await sb.from("club_memberships").update({ revoked_at: new Date().toISOString() }).eq("id", m.id);
+        if (error) { status.replaceChildren(notice("Не получилось закрыть доступ: " + error.message, true)); return; }
+        clubAccessView();
+      } }, "Завершить") : null);
+  });
+  render(h("h1", {}, "Участие в Light Star Club"),
+    h("p", { class: "muted" }, "Клубное участие отдельно от купленных медитаций и курсов. Сейчас можно выдать доступ тем, кто уже входил в кабинет."),
+    h("form", { class: "card", onsubmit: async (e) => {
+      e.preventDefault(); if (btn.disabled) return;
+      btn.disabled = true;
+      try {
+        const person = (people ?? []).find((p) => p.email?.toLowerCase() === email.value.trim().toLowerCase());
+        if (!person) { status.replaceChildren(notice("Этот человек ещё не входил в кабинет. Сначала пригласите его войти по email-коду.", true)); return; }
+        const endsAt = new Date(until.value + "T23:59:59").toISOString();
+        if (new Date(endsAt) <= new Date()) { status.replaceChildren(notice("Выберите будущую дату окончания.", true)); return; }
+        const { error } = await sb.from("club_memberships").insert({ user_id: person.id, ends_at: endsAt, source: source.value.trim() || "manual" });
+        if (error) throw error;
+        clubAccessView();
+      } catch (err) { status.replaceChildren(notice("Не получилось выдать доступ: " + err.message, true)); }
+      finally { btn.disabled = false; }
+    } },
+      h("h2", { style: "margin-top:0" }, "Выдать участие"),
+      h("label", { for: "club-email" }, "Email участника"), email,
+      h("label", { for: "club-until" }, "Доступ до конца дня"), until,
+      h("label", { for: "club-source" }, "Источник"), source,
+      h("div", { class: "row" }, btn), status),
+    h("h2", {}, "Участники"),
+    h("div", { class: "card" }, rows.length ? rows : h("p", { class: "empty" }, "Пока никто не добавлен.")));
+}
+
 async function main() {
   if (!(await guard())) return;
   const edit = params.get("edit");
   if (edit) await editView(edit);
   else if (params.get("view") === "access") await accessView();
+  else if (params.get("view") === "club") await clubAccessView();
   else await listView();
 }
 main().catch((e) => { console.error(e); render(notice("Ошибка админ-панели. Обновите страницу.", true)); });
