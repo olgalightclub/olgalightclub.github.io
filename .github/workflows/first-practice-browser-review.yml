@@ -40,6 +40,11 @@ jobs:
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
         run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-public-preview.cjs
+      - name: Strict protected-player fixture with actual public MP3
+        if: ${{ always() && !cancelled() && matrix.engine == 'chromium' }}
+        env:
+          BROWSER_ENGINE: chromium
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-browser-public-mp3.cjs
       - name: Diagnose MP3 index and native seek (local controls only)
         if: ${{ always() && !cancelled() && matrix.engine == 'webkit' }}
         run: |
@@ -70,6 +75,11 @@ jobs:
         env:
           BROWSER_ENGINE: webkit
         run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-browser.cjs
+      - name: Strict Apple protected-player fixture with actual public MP3
+        if: ${{ always() && !cancelled() }}
+        env:
+          BROWSER_ENGINE: webkit
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-browser-public-mp3.cjs
   current-site-regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

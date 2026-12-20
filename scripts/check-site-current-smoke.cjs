@@ -34,7 +34,8 @@ assert.ok(['127.0.0.1','localhost'].includes(base.hostname),'loopback required')
         assert.ok(await p.locator('a[href="https://olgalightclub.com/marina-profile.html"]').count()>=1);
         assert.equal(await p.locator('#sender-signup').getAttribute('data-sender-form-id'),'b7a461011dd3998foF4');
         if(width===390){
-          const menu=p.getByRole('button',{name:'Открыть меню',exact:true});
+          const menu=p.locator('button.menu[aria-controls="nav"]');
+          assert.equal(await menu.getAttribute('aria-expanded'),'false');
           await menu.click();assert.equal(await menu.getAttribute('aria-expanded'),'true');
           assert.equal(await p.locator('#nav').isVisible(),true);
           await p.locator('#nav a[href="#events"]').click();
