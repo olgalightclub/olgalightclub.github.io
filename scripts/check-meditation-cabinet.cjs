@@ -45,6 +45,19 @@ async function boot({query='', owner=true, holdProduct=false, denyTicket=false}=
   const mine=await boot();assert(mine.d.querySelector('#meditations a[href*="'+slug+'"]'));
   assert(mine.filters.some(x=>x.join(':')==='entitlements:user_id:buyer'));
   const other=await boot({owner:false});assert(!other.d.querySelector('#meditations a[href*="'+slug+'"]'));
+  const waiting=await boot({query:'?paid=1&paid_product='+slug,owner:false});
+  assert(waiting.d.body.textContent.includes('Проверяем оплату.'));
+  assert(!waiting.d.body.textContent.includes('Доступ открыт.'));
+  assert(waiting.d.body.textContent.includes('Обновить статус'));
+  assert(!waiting.d.querySelector('audio')); assert.equal(waiting.requests.length,0);
+  const confirmed=await boot({query:'?paid=1&paid_product='+slug});
+  assert(confirmed.d.body.textContent.includes('Доступ открыт.'));
+  assert(!confirmed.d.body.textContent.includes('Обновить статус'));
+  const unknown=await boot({query:'?paid=1&paid_product=wrong-slug'});
+  assert(!unknown.d.body.textContent.includes('Доступ открыт.'));
+  const generic=await boot({query:'?paid=1'});
+  assert(generic.d.body.textContent.includes('Подтверждённые покупки'));
+  assert(!generic.d.body.textContent.includes('Доступ открыт.'));
   const product=await boot({query:'?product='+slug});
   assert.equal(product.d.querySelector('audio').getAttribute('src'),'https://olga-med-audio.ol-de2.workers.dev/s/synthetic');
   assert.equal(product.requests[0].auth,'Bearer synthetic-buyer');
@@ -57,6 +70,6 @@ async function boot({query='', owner=true, holdProduct=false, denyTicket=false}=
   assert(denied.d.body.textContent.includes('Не удалось подтвердить доступ'));
   const late=await boot({query:'?product='+slug,holdProduct:true});await late.signOut();late.unblock();await tick();
   assert.equal(late.requests.length,0);assert(!late.d.querySelector('audio'));
-  for(const x of [mine,other,product,notOwned,denied,late])x.dom.window.close();
-  console.log('PASS: own library, entitlement gating, paid URL cannot unlock, ticket contract, denial, logout disposal, stale product response');
+  for(const x of [mine,other,waiting,confirmed,unknown,generic,product,notOwned,denied,late])x.dom.window.close();
+  console.log('PASS: own library, entitlement gating, paid URL cannot unlock, payment return status based on server entitlement, ticket contract, denial, logout disposal, stale product response');
 })().catch(e=>{console.error(e);process.exitCode=1;});

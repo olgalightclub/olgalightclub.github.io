@@ -295,10 +295,25 @@ async function libraryView(user, revision) {
       ? h("div", { class: "row" }, codes.map((c) => h("a", { class: "chip", href: `/codes/${c.code}/` }, CODES[c.code] ?? c.code)))
       : h("p", { class: "empty" }, "Здесь будут ваши коды"));
 
+  // The redirect is merely a reason to show status; access is read from the
+  // current user's server-returned entitlements, never from a query parameter.
+  const paidProduct = params.get("paid_product");
+  const paymentReturn = params.get("paid") === "1";
+  const practiceAvailable = paymentReturn && paidProduct &&
+    mine.some((p) => p.id === FIRST_PRACTICE && p.slug === paidProduct);
+  const paymentStatus = paymentReturn ? h("div", { role: "status", class: "notice" },
+    h("p", {}, practiceAvailable
+      ? "Доступ открыт. Практика уже в разделе «Мои медитации»."
+      : paidProduct === "proshchenie-i-prinyatie-roditeley"
+        ? "Проверяем оплату. Практика появится в разделе «Мои медитации» после подтверждения."
+        : "Проверяем статус покупки. Подтверждённые покупки появятся в вашем кабинете."),
+    practiceAvailable ? null : h("button", { type: "button", class: "link", onclick: () => location.reload() }, "Обновить статус")
+  ) : null;
+
   render(
     h("h1", {}, "Мой личный кабинет"),
     h("p", { class: "muted" }, displayNames(user, profile).first ? `Добро пожаловать, ${displayNames(user, profile).first}!` : "Добро пожаловать!"),
-    params.get("paid") ? notice("Проверяем статус покупки. Подтверждённые покупки появятся в вашем кабинете.") : null,
+    paymentStatus,
     h("div", { class: "sections" }, section(SECTIONS[0]), section(SECTIONS[1]), codesSection,
       h("section", { class: "card section", id: "club" },
         h("h2", {}, "Light Star Club"),

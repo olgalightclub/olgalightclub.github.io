@@ -123,6 +123,9 @@ async function main() {
   const loose = paid.filter((p) => !p.series);
   const grid = (items, extra = "") => h("div", { class: `store-grid ${extra}`.trim() }, items.map(card));
   root.replaceChildren(
+    ...(new URLSearchParams(location.search).get("cancelled") === "1"
+      ? [h("div", { class: "notice", role: "status" }, "Оплата не завершена. Вы можете вернуться к практике и попробовать ещё раз.")]
+      : []),
     ...(open.length ? [h("h2", { class: "series" }, "В открытом доступе"), grid(open, "store-open")] : []),
     ...series.flatMap((name) => [h("h2", { class: "series" }, name), grid(paid.filter((p) => p.series === name))]),
     ...(loose.length ? [h("h2", { class: "series" }, "Отдельные практики"), grid(loose)] : []));

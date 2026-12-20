@@ -27,6 +27,15 @@ const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
   const retry = d.querySelector('button'); assert.equal(retry.hidden, false);
   retry.click(); assert.equal(retry.hidden, true);
   dom.window.close();
+  const cancelled = new JSDOM('<div id="olgalight-store" data-type="meditation"></div>', {url:'https://example.test/account/meditations/?cancelled=1#'+product.slug,runScripts:'outside-only'});
+  const cw=cancelled.window;
+  cw.HTMLMediaElement.prototype.load=function(){};
+  cw.CONFIG=w.CONFIG; cw.supabase=w.supabase;
+  cw.eval(helper+'\n'+store);
+  await new Promise(r=>setTimeout(r,10));
+  assert(cw.document.body.textContent.includes('Оплата не завершена.'));
+  assert(!cw.document.body.textContent.includes('Купить'));
+  cancelled.window.close();
   // Exercise alternate release states in a fresh synthetic DOM, without initiating payments.
   for (const [stripe, tribute] of [[true,false],[false,true],[true,true]]) {
     const fixture = new JSDOM('<div id="olgalight-store" data-type="meditation"></div>', {url:'https://example.test/account/meditations/',runScripts:'outside-only'});
@@ -40,5 +49,5 @@ const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
     assert.equal(fw.document.querySelectorAll('a[href*="payment"]').length,tribute?1:0);
     fixture.window.close();
   }
-  console.log('PASS: first-practice preview without asset rows, accessible title, approved copy, error/retry and independent provider gates (off by default)');
+  console.log('PASS: first-practice preview without asset rows, accessible title, approved copy, cancel status, error/retry and independent provider gates (off by default)');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
