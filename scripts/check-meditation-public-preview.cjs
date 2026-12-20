@@ -110,13 +110,33 @@ const server = http.createServer((req, res) => {
           const button = document.createElement('button');
           button.id = 'preview-test-play';
           button.textContent = 'Local test play';
-          button.onclick=()=>document.querySelector('audio').play().catch(error=>{window.previewTestError=error.name;});
+          window.previewAttempt=0;
+          button.onclick=()=>{
+            const attempt=++window.previewAttempt;
+            window.previewPlayResult={attempt,status:'pending'};
+            document.querySelector('audio').play().then(()=>{
+              window.previewPlayResult={attempt,status:'resolved'};
+            },error=>{
+              window.previewPlayResult={attempt,status:'rejected',error:error.name};
+            });
+          };
           document.body.append(button);
         });
+        // Do not pause/seek after clock movement alone: some engines can
+        // advance currentTime while play() is still pending. Pausing then
+        // aborts that earlier promise and contaminates the subsequent seek.
+        let attempt=0;
+        async function playAndAdvance(from){
+          attempt++;
+          await page.locator('#preview-test-play').click();
+          await page.waitForFunction(n=>window.previewPlayResult?.attempt===n&&window.previewPlayResult.status!=='pending',attempt,{timeout:60000});
+          assert.deepEqual(await page.evaluate(()=>window.previewPlayResult),{attempt,status:'resolved'});
+          await page.waitForFunction(t=>{
+            const a=document.querySelector('audio');return a&&!a.paused&&!a.seeking&&a.currentTime>t+.3&&a.readyState>=2;
+          },from,{timeout:30000});
+        }
         phase='initial-play';
-        await page.locator('#preview-test-play').click();
-        await page.waitForFunction(() => document.querySelector('audio')?.currentTime > .3 || window.previewTestError, null, {timeout:60000});
-        assert.equal(await page.evaluate(()=>window.previewTestError||null),null);
+        await playAndAdvance(0);
         const duration = await player.evaluate(a=>a.duration);
         assert.ok(Number.isFinite(duration) && Math.abs(duration-554.640)<1.0, 'preview duration should match approved 9:14.64');
         for (const seek of [300, 548]) {
@@ -126,9 +146,7 @@ const server = http.createServer((req, res) => {
             const a=document.querySelector('audio');
             return a && !a.seeking && Math.abs(a.currentTime-t)<.5 && a.readyState>=2;
           },seek,{timeout:60000});
-          await page.locator('#preview-test-play').click();
-          await page.waitForFunction(t=>document.querySelector('audio')?.currentTime>t+.25||window.previewTestError,seek,{timeout:30000});
-          assert.equal(await page.evaluate(()=>window.previewTestError||null),null);
+          await playAndAdvance(seek);
         }
         await player.evaluate(a=>a.pause());
         assert.equal(await player.evaluate(a=>a.error?.code||0),0);
@@ -141,7 +159,7 @@ const server = http.createServer((req, res) => {
         console.log('PASS '+engine+' '+width+'px public MP3: duration '+duration.toFixed(3)+'s; native play + seek at 300/548s; actual audio/mpeg and 206; no payment or private requests; local fixture catalog.');
       } catch (error) {
         const state=page?await page.evaluate(()=>{
-          const a=document.querySelector('audio');return a?{ready:a.readyState,network:a.networkState,error:a.error?.code||0,mp3:a.canPlayType('audio/mpeg'),paused:a.paused,time:a.currentTime,duration:Number.isFinite(a.duration)?a.duration:null,playError:window.previewTestError||null,events:window.previewEvents||[]}:null;
+          const a=document.querySelector('audio');return a?{ready:a.readyState,network:a.networkState,error:a.error?.code||0,mp3:a.canPlayType('audio/mpeg'),paused:a.paused,time:a.currentTime,duration:Number.isFinite(a.duration)?a.duration:null,playResult:window.previewPlayResult||null,events:window.previewEvents||[]}:null;
         }).catch(()=>null):null;
         console.error(JSON.stringify({engine,width,phase,state,publicRequests,mediaResponses,failedMedia,blocked,errors}));
         throw error;
