@@ -36,3 +36,7 @@ jobs:
         env:
           BROWSER_ENGINE: ${{ matrix.engine }}
         run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-browser.cjs
+      - name: Actual public excerpt in the local review catalog
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-public-preview.cjs
