@@ -131,5 +131,66 @@ class Audio extends EventTarget {
     assert.equal(count, 4, 'a fresh yet short valid ticket must not immediately renew');
     y.dispose();
   } finally { Date.now = nativeNow; }
+  // Proposed 180 s Worker ticket: 28:17 playback requires 14 renewals.
+  // Deterministic tool clock; real browser engines are exercised separately.
+  const originalSetTimeout = global.setTimeout, originalClearTimeout = global.clearTimeout;
+  let clock = 1800000000000, timer180 = null, ticket180 = 0, deny180 = false;
+  Date.now = () => clock;
+  global.setTimeout = (fn, ms) => (timer180 = { fn, ms });
+  global.clearTimeout = () => { timer180 = null; };
+  try {
+    global.fetch = async () => {
+      ++ticket180;
+      if (deny180) return { ok: false, status: 403 };
+      return { ok: true, json: async () => ({ url: AUDIO_ORIGIN + '/s/ttl180-' + ticket180, expires_in: 180 }) };
+    };
+    const longAudio = new Audio(), longPlayer = ticketAudio(longAudio, {
+      getSession: async () => ({ access_token: 'synthetic' }), onError() {}
+    });
+    await longPlayer.load();
+    longAudio.dispatchEvent(new Event('loadedmetadata'));
+    await longAudio.play();
+    assert.equal(timer180.ms, 120000);
+    for (let n = 1; n <= 14; n++) {
+      clock += 120000;
+      longAudio.currentTime = n * 120;
+      const due = timer180.fn;
+      due();
+      await longPlayer.load(); // joins the timer's existing request
+      assert.equal(ticket180, n + 1);
+      longAudio.currentTime = 0; // source load resets native position
+      longAudio.dispatchEvent(new Event('loadedmetadata'));
+      assert.equal(longAudio.currentTime, n * 120);
+      assert.equal(longAudio.paused, false);
+      assert.equal(timer180.ms, 120000);
+    }
+    longAudio.pause();
+    assert.equal(timer180, null);
+    clock += 181000;
+    longAudio.currentTime = 1470;
+    longAudio.dispatchEvent(new Event('seeking'));
+    await longPlayer.load();
+    longAudio.currentTime = 0;
+    longAudio.dispatchEvent(new Event('loadedmetadata'));
+    assert.equal(ticket180, 16);
+    assert.equal(longAudio.currentTime, 1470);
+    assert.equal(longAudio.paused, true);
+    await longAudio.play();
+    assert.equal(timer180.ms, 120000);
+    clock += 120000;
+    deny180 = true;
+    timer180.fn();
+    await assert.rejects(longPlayer.load(), /no_access/);
+    assert.equal(ticket180, 17);
+    assert.equal(longAudio.src, '');
+    assert.equal(timer180, null);
+    assert.equal(longAudio.paused, true);
+    longPlayer.dispose();
+    console.log('PASS: 180 s ticket, 14 timed renewals across 28:17, paused seek, 403 renewal cleanup');
+  } finally {
+    Date.now = nativeNow;
+    global.setTimeout = originalSetTimeout;
+    global.clearTimeout = originalClearTimeout;
+  }
   console.log('PASS: ticket contract, deduplication, position, denial, URL restrictions, disposal, late responses and expired paused seek/play');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
