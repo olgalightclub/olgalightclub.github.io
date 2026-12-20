@@ -23,7 +23,8 @@ jobs:
       - name: Install pinned Playwright
         run: npm install --prefix "$RUNNER_TEMP/first-practice-qa" --ignore-scripts --no-package-lock --no-audit --no-fund playwright@1.62.1
       - name: Install browser engine
-        run: "$RUNNER_TEMP/first-practice-qa/node_modules/.bin/playwright" install --with-deps '${{ matrix.engine }}'
+        run: |
+          "$RUNNER_TEMP/first-practice-qa/node_modules/.bin/playwright" install --with-deps '${{ matrix.engine }}'
       - name: Static and synthetic cabinet checks
         run: |
           node scripts/check-account-auth.cjs
