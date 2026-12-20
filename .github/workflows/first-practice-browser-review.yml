@@ -1,0 +1,36 @@
+name: First practice browser review
+on:
+  push:
+    branches:
+      - codex/first-paid-meditation-player
+permissions:
+  contents: read
+concurrency:
+  group: first-practice-browser-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned Playwright
+        run: npm install --prefix "$RUNNER_TEMP/first-practice-qa" --ignore-scripts --no-package-lock --no-audit --no-fund playwright@1.62.1
+      - name: Install browser engine
+        run: "$RUNNER_TEMP/first-practice-qa/node_modules/.bin/playwright" install --with-deps '${{ matrix.engine }}'
+      - name: Static and synthetic cabinet checks
+        run: |
+          node scripts/check-account-auth.cjs
+          node scripts/check-meditation-audio.cjs
+          node scripts/check-meditation-store.cjs
+          node scripts/check-meditation-cabinet.cjs
+      - name: Real browser engine with isolated media fixture
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-browser.cjs
