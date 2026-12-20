@@ -1,5 +1,10 @@
 // Личный кабинет Olga Light. Без сборки: обычный модуль + supabase-js (vendor).
 import { CONFIG } from "./config.js";
+import { FIRST_PRACTICE, ticketAudio } from "./meditation-audio.js";
+const mediaDisposers = new Set();
+function stopMedia() { for (const dispose of mediaDisposers) dispose(); mediaDisposers.clear(); }
+window.addEventListener("pagehide", stopMedia);
+window.addEventListener("pageshow", (event) => { if (event.persisted) route(); });
 
 const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -363,7 +368,7 @@ async function productView(user, slug) {
     .select("id, slug, title, subtitle, description, cover_url, product_assets(id, kind, title, is_preview, duration_sec, sort)")
     .eq("slug", slug).maybeSingle();
   const { data: ent } = p
-    ? await sb.from("entitlements").select("id").eq("product_id", p.id).is("revoked_at", null).maybeSingle()
+    ? await sb.from("entitlements").select("id").eq("product_id", p.id).eq("user_id", user.id).is("revoked_at", null).maybeSingle()
     : { data: null };
   if (!p || !ent) {
     render(back, h("div", { class: "card" },
@@ -372,6 +377,9 @@ async function productView(user, slug) {
     return;
   }
   const assets = (p.product_assets ?? []).filter((a) => !a.is_preview).sort((a, b) => a.sort - b.sort);
+  if (p.id === FIRST_PRACTICE && !assets.some((a) => a.kind === "audio")) {
+    assets.push({ kind: "audio", title: "Полная практика" });
+  }
   render(
     back,
     h("div", { class: "card med" },
@@ -379,16 +387,30 @@ async function productView(user, slug) {
       h("h1", { class: p.cover_url ? "sr-only" : null }, p.title),
       p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
       p.description ? h("p", {}, p.description) : null,
-      ...assets.map((a) => track(a)),
+      ...assets.map((a) => track(a, p.id)),
     ),
   );
 }
 
 // Плеер: только прослушивание. Ссылка временная; если устарела, берём новую и продолжаем с того же места.
-function track(asset) {
+function track(asset, productId) {
   const wrap = h("div", { class: "track" }, h("b", {}, asset.title));
   if (asset.kind === "audio") {
     const audio = h("audio", { controls: true, preload: "none", controlslist: "nodownload", oncontextmenu: (e) => e.preventDefault() });
+    if (productId === FIRST_PRACTICE) {
+      const status = h("div", { role: "status" });
+      const retry = h("button", { type: "button", class: "link", hidden: true }, "Повторить");
+      const player = ticketAudio(audio, {
+        getSession: async () => (await sb.auth.getSession()).data.session,
+        onError: (message) => { status.replaceChildren(notice(message, true)); retry.hidden = false; },
+        onReady: () => { status.replaceChildren(); retry.hidden = true; },
+      });
+      retry.addEventListener("click", () => { retry.hidden = true; player.load().catch(() => {}); });
+      mediaDisposers.add(() => player.dispose());
+      wrap.append(audio, status, retry);
+      player.load().catch(() => {});
+      return wrap;
+    }
     let loading = null;
     const load = async (resumeAt = 0) => {
       loading ??= callFn("get-asset-url", { asset_id: asset.id }).finally(() => { loading = null; });
@@ -422,6 +444,7 @@ let claimed = false;
 let routeRevision = 0;
 let shownFor; // для какого пользователя уже показан экран (undefined = ещё ничего)
 async function route() {
+  stopMedia();
   const revision = ++routeRevision;
   const { data: { session } } = await sb.auth.getSession();
   if (revision !== routeRevision) return;
@@ -465,7 +488,7 @@ async function route() {
   }
 }
 
-document.getElementById("logout").addEventListener("click", async () => { clearPendingLogin(); await sb.auth.signOut(); location.href = "./"; });
+document.getElementById("logout").addEventListener("click", async () => { stopMedia(); clearPendingLogin(); await sb.auth.signOut(); location.href = "./"; });
 // Перерисовываем только если вошёл/вышел другой человек: supabase-js повторяет SIGNED_IN
 // при возврате на вкладку, и без этой проверки форма профиля сбрасывалась бы во время ввода.
 sb.auth.onAuthStateChange((event, session) => {

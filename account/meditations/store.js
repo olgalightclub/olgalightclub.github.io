@@ -1,6 +1,7 @@
 // Витрина для сайта: описание, фрагмент, покупка. Полные версии здесь не отдаются:
 // фрагменты лежат в публичном хранилище, полные открываются только в кабинете после покупки.
 import { CONFIG } from "/account/config.js";
+import { FIRST_PRACTICE, previewUrl } from "../meditation-audio.js";
 
 const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -22,11 +23,33 @@ function h(tag, attrs = {}, ...children) {
 }
 const usd = (c) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 
-function preview(asset) {
-  const audio = h("audio", { controls: true, preload: "none", controlslist: "nodownload", oncontextmenu: (e) => e.preventDefault() });
-  sb.functions.invoke("get-asset-url", { body: { asset_id: asset.id } })
-    .then(({ data }) => { if (data?.url) audio.src = data.url; });
-  return h("div", { class: "track" }, h("span", { class: "muted" }, "Фрагмент"), audio);
+function preview(asset, productId) {
+  const audio = h("audio", { controls: true, preload: "none", controlslist: "nodownload", "aria-label": "Фрагмент практики", oncontextmenu: (e) => e.preventDefault() });
+  const status = h("div", { role: "status" });
+  const retry = h("button", { type: "button", class: "link", hidden: true }, "Повторить");
+  const failed = () => {
+    status.replaceChildren(h("p", { class: "notice error" }, "Не удалось загрузить фрагмент. Попробуйте ещё раз."));
+    retry.hidden = false;
+  };
+  const load = async () => {
+    retry.hidden = true;
+    status.replaceChildren();
+    try {
+      let url = previewUrl(productId);
+      if (!url) {
+        const { data, error } = await sb.functions.invoke("get-asset-url", { body: { asset_id: asset.id } });
+        if (error || !data?.url) throw new Error("preview_unavailable");
+        url = data.url;
+      }
+      audio.src = url;
+      audio.load();
+    } catch { failed(); }
+  };
+  retry.addEventListener("click", load);
+  audio.addEventListener("error", failed);
+  load();
+  return h("div", { class: "track" }, h("span", { class: "muted" }, "Фрагмент практики"), audio,
+    h("p", { class: "muted" }, "Это ознакомительный фрагмент. Если вы слушали с закрытыми глазами, мягко вернитесь вниманием к телу и откройте глаза."), status, retry);
 }
 
 function actions(p, owned) {
@@ -42,6 +65,11 @@ function actions(p, owned) {
   }
   if (p.is_free) {
     row.append(h("a", { class: "btn", href: `${ACCOUNT}?get=${p.slug}` }, "Получить бесплатно"));
+    return row;
+  }
+  // First release stays unavailable for purchase until provider acceptance is complete.
+  if (p.id === FIRST_PRACTICE) {
+    row.append(h("span", { class: "muted" }, "Скоро в продаже"));
     return row;
   }
   if (p.stripe_price_id && p.price_usd_cents != null) {
@@ -82,11 +110,11 @@ async function main() {
     const items = (p.product_bundle_items ?? []).sort((a, b) => a.sort - b.sort).map((i) => i.products?.title).filter(Boolean);
     return h("article", { class: "card med", id: p.slug },
       p.cover_url ? h("img", { class: "cover", src: p.cover_url, alt: "", loading: "lazy" }) : null,
-      h("h3", { class: "title" }, p.title),
+      h("h3", { class: p.id === FIRST_PRACTICE && p.cover_url ? "sr-only" : "title" }, p.title),
       p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
       p.description ? h("p", { class: "desc" }, p.description) : null,
       items.length ? h("p", {}, h("b", {}, "Входят: "), items.join(", ")) : null,
-      pv ? preview(pv) : null,
+      (pv || previewUrl(p.id)) ? preview(pv, p.id) : null,
       actions(p, owned.has(p.id)));
   };
   // Группировка по сериям и темам («Сила» и т. п.); без серии — в конце, без заголовка.

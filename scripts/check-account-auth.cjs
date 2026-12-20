@@ -3,7 +3,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
-const source = fs.readFileSync(new URL('../account/account.js', 'file://' + __filename), 'utf8').replace(/^import .*;$/m, '');
+const source = fs.readFileSync(new URL('../account/account.js', 'file://' + __filename), 'utf8').replace(/^import \{ FIRST_PRACTICE, ticketAudio \}.*;$/m, fs.readFileSync(new URL('../account/meditation-audio.js', 'file://' + __filename), 'utf8').replace(/^export /gm, ''))
+ .replace(/^import .*;$/gm, '');
 const pause = () => new Promise(r => setTimeout(r, 10));
 async function boot({ pending, session: initialSession = null, otpError = null, verifyError = null } = {}) {
  const dom = new JSDOM('<main id="app"></main><a id="contact"></a><button id="logout" hidden></button>', { url:'https://example.test/account/', runScripts:'outside-only' });
