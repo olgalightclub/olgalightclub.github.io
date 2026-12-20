@@ -72,14 +72,36 @@ function actions(p, owned) {
   }
   const enabled = (provider) => p.id !== FIRST_PRACTICE || FIRST_PRACTICE_CHANNELS[provider] === true;
   if (enabled("stripe") && p.stripe_price_id && p.price_usd_cents != null) {
+    const first = p.id === FIRST_PRACTICE;
+    const status = h("div", { role: "status" });
     const b = h("button", { class: "btn", onclick: async () => {
+      if (b.disabled) return;
       b.disabled = true;
-      const { data } = await sb.functions.invoke("create-checkout", { body: { slug: p.slug, back: location.pathname } });
-      if (data?.url) { location.href = data.url; return; }
-      b.disabled = false;
-      row.append(h("div", { class: "notice error" }, "Оплата сейчас недоступна, попробуйте позже."));
+      status.replaceChildren();
+      try {
+        // First-practice fulfillment is isolated from the legacy checkout route.
+        // The presentation flag remains OFF; the dedicated backend must also gate sales.
+        const { data, error } = await sb.functions.invoke(first ? "stripe-parents-live" : "create-checkout", { body: { slug: p.slug, back: location.pathname } });
+        if (error) {
+          let code;
+          try { code = (await error.context.json()).error; } catch { /* no response body */ }
+          if (first && code === "already_owned") { location.href = `${ACCOUNT}?product=${encodeURIComponent(p.slug)}`; return; }
+          throw new Error("checkout_unavailable");
+        }
+        if (data?.url) {
+          if (first) {
+            const u = new URL(data.url);
+            if (u.origin !== "https://checkout.stripe.com" || u.username || u.password) throw new Error("invalid_checkout_url");
+          }
+          location.href = data.url; return;
+        }
+        throw new Error("checkout_unavailable");
+      } catch {
+        b.disabled = false;
+        status.replaceChildren(h("div", { class: "notice error" }, "Оплата сейчас недоступна, попробуйте позже."));
+      }
     } }, `Купить ${usd(p.price_usd_cents)}`);
-    row.append(b);
+    row.append(b, status);
   }
   if (enabled("tribute") && p.tribute_url && p.price_rub != null) {
     row.append(h("a", { class: "btn secondary", href: p.tribute_url, target: "_blank", rel: "noopener" },
