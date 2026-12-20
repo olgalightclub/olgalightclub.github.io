@@ -1,8 +1,15 @@
 // Личный кабинет Olga Light. Без сборки: обычный модуль + supabase-js (vendor).
 import { CONFIG } from "./config.js";
 import { FIRST_PRACTICE, ticketAudio } from "./meditation-audio.js";
+import { FIRST_PRACTICE_SLUG, watchEntitlement } from "./payment-status.js";
 const mediaDisposers = new Set();
-function stopMedia() { for (const dispose of mediaDisposers) dispose(); mediaDisposers.clear(); }
+let stopPaymentWatch = null;
+function stopMedia() {
+  stopPaymentWatch?.();
+  stopPaymentWatch = null;
+  for (const dispose of mediaDisposers) dispose();
+  mediaDisposers.clear();
+}
 window.addEventListener("pagehide", () => { ++routeRevision; stopMedia(); });
 window.addEventListener("pageshow", (event) => { if (event.persisted) route(); });
 
@@ -299,14 +306,16 @@ async function libraryView(user, revision) {
   // current user's server-returned entitlements, never from a query parameter.
   const paidProduct = params.get("paid_product");
   const paymentReturn = params.get("paid") === "1";
-  const practiceAvailable = paymentReturn && paidProduct &&
-    mine.some((p) => p.id === FIRST_PRACTICE && p.slug === paidProduct);
+  const firstPracticeReturn = paymentReturn && paidProduct === FIRST_PRACTICE_SLUG;
+  const ownsFirstPractice = (products) => products.some((p) => p.id === FIRST_PRACTICE && p.slug === FIRST_PRACTICE_SLUG);
+  const practiceAvailable = firstPracticeReturn && ownsFirstPractice(mine);
+  const paymentMessage = h("p", {}, practiceAvailable
+    ? "Доступ открыт. Практика уже в разделе «Мои медитации»."
+    : firstPracticeReturn
+      ? "Проверяем оплату. Практика появится в разделе «Мои медитации» после подтверждения."
+      : "Проверяем статус покупки. Подтверждённые покупки появятся в вашем кабинете.");
   const paymentStatus = paymentReturn ? h("div", { role: "status", class: "notice" },
-    h("p", {}, practiceAvailable
-      ? "Доступ открыт. Практика уже в разделе «Мои медитации»."
-      : paidProduct === "proshchenie-i-prinyatie-roditeley"
-        ? "Проверяем оплату. Практика появится в разделе «Мои медитации» после подтверждения."
-        : "Проверяем статус покупки. Подтверждённые покупки появятся в вашем кабинете."),
+    paymentMessage,
     practiceAvailable ? null : h("button", { type: "button", class: "link", onclick: () => location.reload() }, "Обновить статус")
   ) : null;
 
@@ -324,6 +333,24 @@ async function libraryView(user, revision) {
       h("a", { href: "?view=history" }, "История покупок"), " · ", h("a", { href: "?view=profile" }, "Мой профиль"),
       profile?.role === "admin" ? [" · ", h("a", { href: "admin/" }, "Админ-панель")] : null),
   );
+
+  // A delayed webhook should appear without forcing a manual page refresh.
+  // Check only the first-practice return context; every attempt uses the
+  // signed-in buyer's current server entitlements. The URL cannot grant access.
+  if (firstPracticeReturn && !practiceAvailable) {
+    stopPaymentWatch = watchEntitlement({
+      isCurrent: () => revision === routeRevision && shownFor === user.id,
+      check: async () => {
+        const { data: { session } } = await sb.auth.getSession();
+        if (revision !== routeRevision || session?.user.id !== user.id) return false;
+        return ownsFirstPractice(await loadMine(user.id));
+      },
+      onGranted: () => { if (revision === routeRevision) route(); },
+      onTimeout: () => {
+        paymentMessage.textContent = "Подтверждение оплаты пока не получено. Вы можете обновить статус чуть позже.";
+      },
+    });
+  }
 }
 
 async function historyView(user, revision) {

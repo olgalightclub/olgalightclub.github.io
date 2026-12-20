@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
 const source = fs.readFileSync(new URL('../account/account.js', 'file://' + __filename), 'utf8').replace(/^import \{ FIRST_PRACTICE, ticketAudio \}.*;$/m, fs.readFileSync(new URL('../account/meditation-audio.js', 'file://' + __filename), 'utf8').replace(/^export /gm, ''))
+ .replace(/^import \{ FIRST_PRACTICE_SLUG, watchEntitlement \}.*;$/m, fs.readFileSync(new URL('../account/payment-status.js', 'file://' + __filename), 'utf8').replace(/^export /gm, ''))
  .replace(/^import .*;$/gm, '');
 const pause = () => new Promise(r => setTimeout(r, 10));
 async function boot({ pending, session: initialSession = null, otpError = null, verifyError = null } = {}) {
