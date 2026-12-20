@@ -269,7 +269,7 @@ async function accessView() {
 
 async function clubAccessView() {
   const [{ data: memberships, error: loadError }, { data: people }] = await Promise.all([
-    sb.from("club_memberships").select("id,user_id,starts_at,ends_at,revoked_at,source,profiles(email,name)").order("created_at", { ascending: false }).limit(100),
+    sb.from("club_memberships").select("id,user_id,starts_at,ends_at,revoked_at,source").order("created_at", { ascending: false }).limit(100),
     sb.from("profiles").select("id,email,name").order("created_at", { ascending: false }).limit(300),
   ]);
   if (loadError) { render(notice("Не удалось загрузить клубный доступ: " + loadError.message, true)); return; }
