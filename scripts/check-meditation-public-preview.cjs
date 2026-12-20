@@ -19,9 +19,31 @@ const allowedFiles = new Set([
   '/account/meditations/index.html', '/account/account.css', '/account/config.js',
   '/account/meditations/store.js', '/account/meditation-audio.js', cover,
 ]);
+let publicFixtureBytes=null;
 const server = http.createServer((req, res) => {
   let pathname = new URL(req.url, 'http://localhost').pathname;
   if (pathname === catalog) pathname += 'index.html';
+  if (pathname === '/__qa/raw-public' || pathname === '/__qa/raw-local') {
+    const src=pathname.endsWith('raw-public')?publicPreview:'/__qa/local-preview.mp3';
+    return res.writeHead(200,{'Content-Type':'text/html'}).end(
+      '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><audio controls preload="none" src="'+src+'"></audio><button id="play">Play</button>');
+  }
+  if (pathname === '/__qa/local-preview.mp3' && publicFixtureBytes) {
+    const size=publicFixtureBytes.length;
+    const headers={'Content-Type':'audio/mpeg','Accept-Ranges':'bytes'};
+    let start=0,end=size-1,status=200;
+    if(req.headers.range){
+      const m=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+      if(!m||(!m[1]&&!m[2]))return res.writeHead(416,{'Content-Range':'bytes */'+size}).end();
+      if(!m[1])start=Math.max(0,size-Number(m[2]));
+      else {start=Number(m[1]);if(m[2])end=Math.min(end,Number(m[2]));}
+      if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>=size||start>end)return res.writeHead(416,{'Content-Range':'bytes */'+size}).end();
+      status=206;headers['Content-Range']='bytes '+start+'-'+end+'/'+size;
+    }
+    headers['Content-Length']=end-start+1;
+    res.writeHead(status,headers);
+    return res.end(req.method==='HEAD'?undefined:publicFixtureBytes.subarray(start,end+1));
+  }
   // The vendor stub lives on the local server, not in a browser route, so
   // WebKit's network stack can handle public media without interception.
   if (pathname === '/account/vendor/supabase-2.120.0.js') {
@@ -34,6 +56,54 @@ const server = http.createServer((req, res) => {
   res.end(fs.readFileSync(file));
 });
 
+// Failure-only control, no application JS or browser interception. The
+// same already-public MP3 is tested both remotely and via a bounded in-memory
+// same-origin copy. No files are retained and no paid route is requested.
+async function rawControl(browser,origin,kind,width){
+  const context=await browser.newContext({viewport:{width,height:900},hasTouch:width===390,isMobile:width===390});
+  const page=await context.newPage();let phase='setup';
+  try{
+    await page.goto(origin+'/__qa/raw-'+kind);
+    await page.evaluate(()=>{
+      const a=document.querySelector('audio');
+      window.events=[];window.n=0;
+      for(const name of ['loadedmetadata','canplay','playing','waiting','stalled','seeking','seeked','error'])a.addEventListener(name,()=>window.events.push({name,ready:a.readyState,time:a.currentTime}));
+      document.querySelector('button').onclick=()=>{
+        const n=++window.n;window.result={n,status:'pending'};
+        a.play().then(()=>{window.result={n,status:'resolved'};},e=>{window.result={n,status:'rejected',error:e.name};});
+      };
+    });
+    async function play(n,from){
+      await page.locator('#play').click();
+      await page.waitForFunction(n=>window.result?.n===n&&window.result.status!=='pending',n,{timeout:20000});
+      assert.deepEqual(await page.evaluate(()=>window.result),{n,status:'resolved'});
+      await page.waitForFunction(t=>document.querySelector('audio').currentTime>t+.3,from,{timeout:10000});
+    }
+    phase='initial';await play(1,0);
+    phase='seek-300';
+    await page.locator('audio').evaluate(a=>{a.pause();a.currentTime=300;});
+    await page.waitForFunction(()=>{const a=document.querySelector('audio');return !a.seeking&&Math.abs(a.currentTime-300)<.5&&a.readyState>=2;},null,{timeout:20000});
+    await play(2,300);
+    return {kind,pass:true};
+  }catch(error){
+    const state=await page.evaluate(()=>{const a=document.querySelector('audio');return a?{ready:a.readyState,network:a.networkState,time:a.currentTime,error:a.error?.code||0,result:window.result,events:window.events}:null;}).catch(()=>null);
+    return {kind,pass:false,phase,error:error.name,state};
+  }finally{await context.close();}
+}
+async function runRawControls(browser,origin,width){
+  const remote=rawControl(browser,origin,'public',width);
+  const local=(async()=>{
+    try{
+      const r=await fetch(publicPreview,{redirect:'error',signal:AbortSignal.timeout(30000)});
+      assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'audio/mpeg');
+      assert.equal(r.headers.get('content-length'),'17749292');
+      publicFixtureBytes=Buffer.from(await r.arrayBuffer());assert.equal(publicFixtureBytes.length,17749292);
+      return await rawControl(browser,origin,'local',width);
+    }catch(e){return {kind:'local',pass:false,phase:'fixture',error:e.name};}
+    finally{publicFixtureBytes=null;}
+  })();
+  console.error('RAW MP3 CONTROLS '+JSON.stringify(await Promise.all([remote,local])));
+}
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -162,6 +232,7 @@ const server = http.createServer((req, res) => {
           const a=document.querySelector('audio');return a?{ready:a.readyState,network:a.networkState,error:a.error?.code||0,mp3:a.canPlayType('audio/mpeg'),paused:a.paused,time:a.currentTime,duration:Number.isFinite(a.duration)?a.duration:null,playResult:window.previewPlayResult||null,events:window.previewEvents||[]}:null;
         }).catch(()=>null):null;
         console.error(JSON.stringify({engine,width,phase,state,publicRequests,mediaResponses,failedMedia,blocked,errors}));
+        if(engine==='webkit') await runRawControls(browser,origin,width);
         throw error;
       } finally { await context.close(); }
     }
