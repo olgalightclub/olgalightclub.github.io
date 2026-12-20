@@ -22,6 +22,11 @@ const allowedFiles = new Set([
 const server = http.createServer((req, res) => {
   let pathname = new URL(req.url, 'http://localhost').pathname;
   if (pathname === catalog) pathname += 'index.html';
+  // The vendor stub lives on the local server, not in a browser route, so
+  // WebKit's network stack can handle public media without interception.
+  if (pathname === '/account/vendor/supabase-2.120.0.js') {
+    return res.writeHead(200, {'Content-Type':'text/javascript'}).end('');
+  }
   if (!allowedFiles.has(pathname)) return res.writeHead(404).end();
   const file = path.join(SOURCE, pathname.slice(1));
   if (!fs.existsSync(file)) return res.writeHead(404).end();
@@ -36,7 +41,8 @@ const server = http.createServer((req, res) => {
   try {
     for (const width of [390, 1024]) {
       const context = await browser.newContext({viewport:{width,height:900}, hasTouch:width===390, isMobile:width===390, serviceWorkers:'block'});
-      const blocked = [], mediaResponses = [], errors = [];
+      const blocked = [], mediaResponses = [], errors = [], failedMedia = [], publicRequests = [];
+      let page, phase='setup';
       try {
         await context.addInitScript(({id,slug,cover}) => {
           const fixture = {
@@ -61,26 +67,23 @@ const server = http.createServer((req, res) => {
             },
           })};
         }, {id,slug,cover});
-        // Strict network allowlist. The only external request permitted is the
-        // already-public preview, no auth headers, no private /s or /ticket.
-        await context.route('**/*', async route => {
-          const request = route.request(), u = new URL(request.url());
-          if (u.origin === origin) {
-            if (u.pathname === '/account/vendor/supabase-2.120.0.js') {
-              return route.fulfill({status:200,contentType:'text/javascript',body:''});
-            }
-            return route.continue();
-          }
-          if (request.url() === publicPreview &&
-              ['GET','HEAD'].includes(request.method()) &&
-              !request.headers().authorization && !request.headers().cookie) {
-            return route.continue();
-          }
-          // Don't print unexpected URLs that might include sensitive parameters.
-          blocked.push(request.resourceType());
+        // Route only *unexpected* external URLs. Continuing an intercepted
+        // native media request can itself interfere with WebKit/GStreamer.
+        // The local server and exact public MP3 use the browser network stack.
+        await context.route(u => u.origin !== origin && u.href !== publicPreview, route => {
+          blocked.push(route.request().resourceType());
           return route.abort();
         });
-        const page = await context.newPage();
+        page = await context.newPage();
+        page.on('request', request => {
+          if (request.url() === publicPreview) publicRequests.push({
+            method:request.method(), hasAuthorization:!!request.headers().authorization,
+            hasCookie:!!request.headers().cookie, range:request.headers().range||'',
+          });
+        });
+        page.on('requestfailed', request => {
+          if (request.url() === publicPreview) failedMedia.push(request.failure()?.errorText || 'failed');
+        });
         page.on('pageerror', error => errors.push(error.name));
         page.on('response', response => {
           if (response.url() === publicPreview) mediaResponses.push({
@@ -100,18 +103,24 @@ const server = http.createServer((req, res) => {
         assert.equal(await card.getByText(/Это ознакомительный фрагмент/).count(),1);
         // Play through real user activation but do not retain screenshots/audio.
         await page.evaluate(() => {
+          const a=document.querySelector('audio');window.previewEvents=[];
+          for(const name of ['loadstart','abort','emptied','error','loadedmetadata','loadeddata','canplay','playing','pause','waiting','stalled','seeking','seeked']){
+            a.addEventListener(name,()=>{if(window.previewEvents.length<30)window.previewEvents.push({name,ready:a.readyState,network:a.networkState,error:a.error?.code||0,time:a.currentTime});});
+          }
           const button = document.createElement('button');
           button.id = 'preview-test-play';
           button.textContent = 'Local test play';
           button.onclick=()=>document.querySelector('audio').play().catch(error=>{window.previewTestError=error.name;});
           document.body.append(button);
         });
+        phase='initial-play';
         await page.locator('#preview-test-play').click();
         await page.waitForFunction(() => document.querySelector('audio')?.currentTime > .3 || window.previewTestError, null, {timeout:60000});
         assert.equal(await page.evaluate(()=>window.previewTestError||null),null);
         const duration = await player.evaluate(a=>a.duration);
         assert.ok(Number.isFinite(duration) && Math.abs(duration-554.640)<1.0, 'preview duration should match approved 9:14.64');
         for (const seek of [300, 548]) {
+          phase='seek-'+seek;
           await player.evaluate((a,t)=>{a.pause();a.currentTime=t;},seek);
           await page.waitForFunction(t=>{
             const a=document.querySelector('audio');
@@ -126,9 +135,16 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
         assert.ok(mediaResponses.some(r=>[200,206].includes(r.status)&&r.type.startsWith('audio/mpeg')),'actual MP3 response expected');
         assert.ok(mediaResponses.some(r=>r.status===206&&/^bytes \d+-\d+\/17749292$/.test(r.range)),'actual HTTP Range response expected');
+        assert.ok(publicRequests.length>0 && publicRequests.every(r=>['GET','HEAD'].includes(r.method)&&!r.hasAuthorization&&!r.hasCookie),'public media without credentials expected');
         assert.deepEqual(blocked,[]);
         assert.deepEqual(errors,[]);
         console.log('PASS '+engine+' '+width+'px public MP3: duration '+duration.toFixed(3)+'s; native play + seek at 300/548s; actual audio/mpeg and 206; no payment or private requests; local fixture catalog.');
+      } catch (error) {
+        const state=page?await page.evaluate(()=>{
+          const a=document.querySelector('audio');return a?{ready:a.readyState,network:a.networkState,error:a.error?.code||0,mp3:a.canPlayType('audio/mpeg'),paused:a.paused,time:a.currentTime,duration:Number.isFinite(a.duration)?a.duration:null,playError:window.previewTestError||null,events:window.previewEvents||[]}:null;
+        }).catch(()=>null):null;
+        console.error(JSON.stringify({engine,width,phase,state,publicRequests,mediaResponses,failedMedia,blocked,errors}));
+        throw error;
       } finally { await context.close(); }
     }
   } finally {await browser.close();server.close();}
