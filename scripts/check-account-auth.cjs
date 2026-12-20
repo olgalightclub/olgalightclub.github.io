@@ -7,8 +7,8 @@ const source = fs.readFileSync(new URL('../account/account.js', 'file://' + __fi
  .replace(/^import \{ FIRST_PRACTICE_SLUG, watchEntitlement \}.*;$/m, fs.readFileSync(new URL('../account/payment-status.js', 'file://' + __filename), 'utf8').replace(/^export /gm, ''))
  .replace(/^import .*;$/gm, '');
 const pause = () => new Promise(r => setTimeout(r, 10));
-async function boot({ pending, session: initialSession = null, otpError = null, verifyError = null } = {}) {
- const dom = new JSDOM('<main id="app"></main><a id="contact"></a><button id="logout" hidden></button>', { url:'https://example.test/account/', runScripts:'outside-only' });
+async function boot({ query='', pending, session: initialSession = null, otpError = null, verifyError = null } = {}) {
+ const dom = new JSDOM('<main id="app"></main><a id="contact"></a><button id="logout" hidden></button>', { url:'https://example.test/account/'+query, runScripts:'outside-only' });
  const w = dom.window; let session = initialSession, listener, profile = { name: initialSession ? 'Анна Светлова' : null };
  const calls = { sent:[], verified:[], updates:[] };
  if(pending) w.localStorage.setItem('olgalight.pendingLogin.v1', JSON.stringify(pending));
@@ -41,6 +41,15 @@ async function boot({ pending, session: initialSession = null, otpError = null, 
  assert.deepEqual([...d.querySelectorAll('#app label')].map(x=>x.textContent),['Имя','Фамилия','Email']);
  assert.deepEqual([...d.querySelectorAll('#app button')].map(x=>x.textContent),['Получить код']);
  assert(d.querySelector('#first-name') && d.querySelector('#last-name'));
+ const payment=await boot({query:'?paid=1&paid_product=proshchenie-i-prinyatie-roditeley'});
+ assert(payment.w.document.body.textContent.includes('Войдите с email, который указали при оплате'));
+ assert(!payment.w.document.body.textContent.includes('Доступ открыт'));
+ assert(!payment.w.document.querySelector('audio'));
+ const gift=await boot({query:'?get=test-gift'});
+ assert(gift.w.document.body.textContent.includes('Войдите, и подарок'));
+ assert(!d.body.textContent.includes('указали при оплате'));
+ const forged=await boot({query:'?paid=0'});
+ assert(!forged.w.document.body.textContent.includes('указали при оплате'));
  d.querySelector('#first-name').value='Анна';d.querySelector('#last-name').value='Светлова';d.querySelector('#email').value='anna@example.test';
  await x.submit();assert(d.querySelector('#code'));assert.equal(x.calls.sent.length,1);
  d.querySelector('#code').value='123456';await x.emit('SIGNED_IN');assert.equal(d.querySelector('#code').value,'123456');
@@ -60,6 +69,6 @@ async function boot({ pending, session: initialSession = null, otpError = null, 
  const expired=await boot({pending:{...pending,sentAt:Date.now()-16*60*1000}});assert(!expired.w.document.querySelector('#code'));
  const existing=await boot({session:{user:{id:'known-user',email:'known@example.test',user_metadata:{}}}});
  assert(existing.w.document.querySelector('#last-name'),'old profiles collect missing names without sending a second OTP');
- for(const t of [x,refreshed,bad,expired,existing])t.w.close();
- console.log('PASS: registration names, pending OTP across auth events/reroute/reload, successful sign-in, expired OTP, profile completion, personalised greeting, optional newsletter and dismissal. No live submissions.');
+ for(const t of [x,refreshed,bad,expired,existing,payment,gift,forged])t.w.close();
+ console.log('PASS: purchase-return and gift sign-in guidance, registration names, pending OTP across auth events/reroute/reload, successful sign-in, expired OTP, profile completion, personalised greeting, optional newsletter and dismissal. No live submissions.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
