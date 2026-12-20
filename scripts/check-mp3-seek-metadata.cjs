@@ -17,7 +17,7 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(),'public-mp3-qa-'));
 const files = new Map();
 function command(name,args){
   const r=spawnSync(name,args,{encoding:'utf8',maxBuffer:2*1024*1024,timeout:90000});
-  if(r.status!==0)throw Error(name+' failed '+(r.error?.name||r.status));
+  if(r.status!==0)throw Error(name+' failed '+(r.error?.code||r.signal||r.status)+'; stage '+(args.includes('-write_xing')?'mux':args.includes('-f')?args[args.lastIndexOf('-f')+1]:'probe')+'; '+String(r.stderr||'').replaceAll(temp,'[tmp]').slice(0,300));
   return r.stdout.trim();
 }
 function initialFrameInfo(bytes){

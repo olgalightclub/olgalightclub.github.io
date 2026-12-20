@@ -43,5 +43,25 @@ jobs:
       - name: Diagnose MP3 index and native seek (local controls only)
         if: ${{ always() && !cancelled() && matrix.engine == 'webkit' }}
         run: |
-          command -v ffmpeg && command -v ffprobe
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          command -v ffmpeg
+          command -v ffprobe
           NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-mp3-seek-metadata.cjs
+  apple-webkit:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned WebKit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/first-practice-qa" --ignore-scripts --no-package-lock --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/first-practice-qa/node_modules/.bin/playwright" install webkit
+      - name: Actual public excerpt on macOS WebKit (not physical Safari or iPad)
+        env:
+          BROWSER_ENGINE: webkit
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-public-preview.cjs
