@@ -3,7 +3,7 @@ import { CONFIG } from "./config.js";
 import { FIRST_PRACTICE, ticketAudio } from "./meditation-audio.js";
 const mediaDisposers = new Set();
 function stopMedia() { for (const dispose of mediaDisposers) dispose(); mediaDisposers.clear(); }
-window.addEventListener("pagehide", stopMedia);
+window.addEventListener("pagehide", () => { ++routeRevision; stopMedia(); });
 window.addEventListener("pageshow", (event) => { if (event.persisted) route(); });
 
 const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
@@ -243,10 +243,10 @@ const CODES = {
 const PENDING_KEY = "olgalight.pendingFree";
 
 // В кабинете только то, что человек получил (купил или взял бесплатно). Витрина живёт на сайте.
-async function loadMine() {
+async function loadMine(userId) {
   const { data, error } = await sb.from("entitlements")
     .select("granted_at, products(id, slug, title, subtitle, cover_url, type, sort)")
-    .is("revoked_at", null);
+    .eq("user_id", userId).is("revoked_at", null);
   if (error) throw error;
   return data.map((e) => e.products).filter((p) => p && p.type !== "bundle")
     .sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title, "ru"));
@@ -267,12 +267,13 @@ async function takePendingFree() {
 }
 
 // ---------- экраны ----------
-async function libraryView(user) {
+async function libraryView(user, revision) {
   const [mine, { data: profile }, { data: codes }] = await Promise.all([
-    loadMine(),
+    loadMine(user.id),
     sb.from("profiles").select("name, telegram_user_id, role").eq("id", user.id).single(),
-    sb.from("my_codes").select("code").order("created_at"),
+    sb.from("my_codes").select("code").eq("user_id", user.id).order("created_at"),
   ]);
+  if (revision !== routeRevision) return;
 
   const tile = (p) => h("a", { href: `?product=${encodeURIComponent(p.slug)}`, class: "item" },
     p.cover_url ? h("img", { src: p.cover_url, alt: "", loading: "lazy" }) : h("div", { class: "ph" }),
@@ -306,10 +307,11 @@ async function libraryView(user) {
   );
 }
 
-async function historyView() {
+async function historyView(user, revision) {
   const { data } = await sb.from("purchases")
     .select("created_at, provider, amount, currency, status, products(title)")
-    .order("created_at", { ascending: false });
+    .eq("user_id", user.id).order("created_at", { ascending: false });
+  if (revision !== routeRevision) return;
   const amount = (r) => r.provider === "free" ? "подарок"
     : r.currency === "usd" ? `$${(r.amount / 100).toFixed(r.amount % 100 ? 2 : 0)}`
     : r.currency === "rub" ? `${r.amount} ₽` : "";
@@ -325,8 +327,9 @@ async function historyView() {
   );
 }
 
-async function profileView(user) {
+async function profileView(user, revision) {
   const { data: profile } = await sb.from("profiles").select("name, telegram_user_id").eq("id", user.id).single();
+  if (revision !== routeRevision) return;
   const names = displayNames(user, profile);
   const first = h("input", { type: "text", id: "profile-first", value: names.first, maxlength: "80", autocomplete: "given-name", required: true });
   const last = h("input", { type: "text", id: "profile-last", value: names.last, maxlength: "80", autocomplete: "family-name", required: true });
@@ -362,14 +365,16 @@ function settingsBlock(profile) {
   return box;
 }
 
-async function productView(user, slug) {
+async function productView(user, slug, revision) {
   const back = h("a", { href: "./" }, "← Мой кабинет");
   const { data: p } = await sb.from("products")
     .select("id, slug, title, subtitle, description, cover_url, product_assets(id, kind, title, is_preview, duration_sec, sort)")
     .eq("slug", slug).maybeSingle();
+  if (revision !== routeRevision) return;
   const { data: ent } = p
-    ? await sb.from("entitlements").select("id").eq("product_id", p.id).eq("user_id", user.id).is("revoked_at", null).maybeSingle()
+    ? await sb.from("entitlements").select("id").eq("product_id", p.id).eq("user_id", user.id).is("revoked_at", null).limit(1).maybeSingle()
     : { data: null };
+  if (revision !== routeRevision) return;
   if (!p || !ent) {
     render(back, h("div", { class: "card" },
       h("p", { style: "margin-top:0" }, "Этого пока нет в вашем кабинете. Послушать фрагмент и купить можно на сайте."),
@@ -387,13 +392,13 @@ async function productView(user, slug) {
       h("h1", { class: p.cover_url ? "sr-only" : null }, p.title),
       p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
       p.description ? h("p", {}, p.description) : null,
-      ...assets.map((a) => track(a, p.id)),
+      ...assets.map((a) => track(a, p.id, user.id)),
     ),
   );
 }
 
 // Плеер: только прослушивание. Ссылка временная; если устарела, берём новую и продолжаем с того же места.
-function track(asset, productId) {
+function track(asset, productId, userId) {
   const wrap = h("div", { class: "track" }, h("b", {}, asset.title));
   if (asset.kind === "audio") {
     const audio = h("audio", { controls: true, preload: "none", controlslist: "nodownload", oncontextmenu: (e) => e.preventDefault() });
@@ -401,7 +406,10 @@ function track(asset, productId) {
       const status = h("div", { role: "status" });
       const retry = h("button", { type: "button", class: "link", hidden: true }, "Повторить");
       const player = ticketAudio(audio, {
-        getSession: async () => (await sb.auth.getSession()).data.session,
+        getSession: async () => {
+          const session = (await sb.auth.getSession()).data.session;
+          return session?.user.id === userId ? session : null;
+        },
         onError: (message) => { status.replaceChildren(notice(message, true)); retry.hidden = false; },
         onReady: () => { status.replaceChildren(); retry.hidden = true; },
       });
@@ -440,7 +448,7 @@ function track(asset, productId) {
 }
 
 // ---------- маршрутизация ----------
-let claimed = false;
+let claimedFor = null;
 let routeRevision = 0;
 let shownFor; // для какого пользователя уже показан экран (undefined = ещё ничего)
 async function route() {
@@ -460,39 +468,46 @@ async function route() {
     const names = displayNames(session.user, profile);
     if (pending?.email === session.user.email?.toLowerCase() && pending.firstName && pending.lastName) {
       await saveNames(session.user, pending.firstName, pending.lastName);
+      if (revision !== routeRevision) return;
       session.user.user_metadata = { ...session.user.user_metadata, first_name: pending.firstName, last_name: pending.lastName };
       clearPendingLogin();
     } else if (!names.first || !names.last) {
       completeProfileView(session.user, names); return;
     } else { clearPendingLogin(); }
   } catch {
+    if (revision !== routeRevision) return;
     render(notice("Не удалось загрузить профиль. Обновите страницу.", true)); return;
   }
   if (revision !== routeRevision) return;
   let slug = params.get("product");
-  if (!claimed) {
-    claimed = true;
+  if (claimedFor !== session.user.id) {
+    claimedFor = session.user.id;
     await sb.rpc("claim_my_purchases");
+    if (revision !== routeRevision) return;
     const free = await takePendingFree();
     if (free) { slug = free; history.replaceState(null, "", `?product=${free}`); }
   }
   try {
     const view = params.get("view");
-    if (slug) await productView(session.user, slug);
-    else if (view === "history") await historyView();
-    else if (view === "profile") await profileView(session.user);
-    else await libraryView(session.user);
+    if (revision !== routeRevision) return;
+    if (slug) await productView(session.user, slug, revision);
+    else if (view === "history") await historyView(session.user, revision);
+    else if (view === "profile") await profileView(session.user, revision);
+    else await libraryView(session.user, revision);
   } catch (e) {
+    if (revision !== routeRevision) return;
     console.error(e);
     render(notice("Не удалось загрузить кабинет. Обновите страницу.", true));
   }
 }
 
-document.getElementById("logout").addEventListener("click", async () => { stopMedia(); clearPendingLogin(); await sb.auth.signOut(); location.href = "./"; });
+document.getElementById("logout").addEventListener("click", async () => { ++routeRevision; stopMedia(); clearPendingLogin(); await sb.auth.signOut(); location.href = "./"; });
 // Перерисовываем только если вошёл/вышел другой человек: supabase-js повторяет SIGNED_IN
 // при возврате на вкладку, и без этой проверки форма профиля сбрасывалась бы во время ввода.
 sb.auth.onAuthStateChange((event, session) => {
-  if ((event === "SIGNED_IN" || event === "SIGNED_OUT") && shownFor !== undefined && (session?.user.id ?? null) !== shownFor) setTimeout(route, 0);
+  if ((event === "SIGNED_IN" || event === "SIGNED_OUT") && shownFor !== undefined && (session?.user.id ?? null) !== shownFor) {
+    ++routeRevision; stopMedia(); app.replaceChildren(); setTimeout(route, 0);
+  }
 });
 rememberPendingFree();
 route();

@@ -100,7 +100,7 @@ async function main() {
   let owned = new Set();
   const { data: { session } } = await sb.auth.getSession();
   if (session) {
-    const { data: ents } = await sb.from("entitlements").select("product_id").is("revoked_at", null);
+    const { data: ents } = await sb.from("entitlements").select("product_id").eq("user_id", session.user.id).is("revoked_at", null);
     owned = new Set((ents ?? []).map((e) => e.product_id));
   }
 
