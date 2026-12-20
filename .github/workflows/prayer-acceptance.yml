@@ -1,0 +1,21 @@
+name: Free prayer acceptance
+on:
+  push:
+    branches: [codex/free-prayer-qa]
+permissions:
+  contents: read
+jobs:
+  playback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8768 > /tmp/prayer-http.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});for(const width of [390,1440]){const p=await b.newPage({viewport:{width,height:900}});await p.goto('http://localhost:8768/library/');assert.equal(await p.locator('.practice-feature').count(),3);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);const reject=p.getByRole('button',{name:'Отказаться',exact:true});if(await reject.isVisible())await reject.click();await p.getByRole('link',{name:'Слушать молитву',exact:true}).click();assert.equal(await p.getByRole('heading',{name:'Молитва принятия',exact:true}).count(),1);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await p.waitForFunction(()=>document.querySelector('audio').readyState>=1);assert(await p.locator('.detail-cover').evaluate(e=>e.complete&&e.naturalWidth===1536));const a=await p.evaluate(async()=>{const a=document.querySelector('audio');await a.play();return {duration:a.duration,paused:a.paused}});await p.waitForFunction(()=>document.querySelector('audio').currentTime>0.2);assert(Math.abs(a.duration-280)<1);assert(!a.paused);await p.evaluate(()=>document.querySelector('audio').currentTime=200);await p.waitForFunction(()=>document.querySelector('audio').currentTime>=200);console.log({width,...a,playback:true,seek:true});await p.close()}await b.close()})().catch(e=>{console.error(e);process.exit(1)})
+          JS
