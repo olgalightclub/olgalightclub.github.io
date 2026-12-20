@@ -4,3 +4,5 @@
 .article-body{white-space:pre-line;line-height:1.8;max-width:68ch;margin-top:24px}.card[hidden]{display:none}
 
 #items .article-view{grid-column:1/-1}.article-view .ghost{margin-bottom:22px}.article-view h2{max-width:70ch}
+
+.card-image{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:11px;margin-bottom:16px}.article-image{display:block;width:min(100%,700px);height:auto;border-radius:12px;margin:6px 0 22px}
