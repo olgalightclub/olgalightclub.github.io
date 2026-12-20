@@ -7,19 +7,23 @@ export const previewUrl = (id) => id === FIRST_PRACTICE ? `${AUDIO_ORIGIN}/previ
 // The native audio element receives only a short-lived media ticket, never a Supabase JWT.
 // Returns a disposer so logout/navigation cannot leave an entitled recording playing.
 export function ticketAudio(audio, { getSession, onError, onReady = () => {} }) {
-  let disposed = false, pending = null, timer = null, expiresAt = 0;
-  let restore = null;
+  let disposed = false, pending = null, timer = null, renewAt = 0;
+  let restore = null, requestedPosition = null;
   const controller = new AbortController();
   const stop = () => {
     clearTimeout(timer);
+    renewAt = 0;
+    requestedPosition = null;
+    if (restore) audio.removeEventListener("loadedmetadata", restore);
+    restore = null;
     audio.pause();
     audio.removeAttribute("src");
     audio.load();
   };
   const schedule = () => {
     clearTimeout(timer);
-    if (!disposed && !audio.paused && expiresAt) {
-      timer = setTimeout(() => refresh().catch(() => {}), Math.max(1000, expiresAt - Date.now() - 60000));
+    if (!disposed && !audio.paused && renewAt) {
+      timer = setTimeout(() => refresh().catch(() => {}), Math.max(1000, renewAt - Date.now()));
     }
   };
   const refresh = () => {
@@ -39,7 +43,9 @@ export function ticketAudio(audio, { getSession, onError, onReady = () => {} }) 
       if (url.origin !== AUDIO_ORIGIN || !url.pathname.startsWith("/s/") || url.username || url.password || url.search || url.hash ||
           !Number.isFinite(ttl) || ttl < 60 || ttl > 600) throw new Error("invalid_ticket");
       if (disposed) return;
-      const position = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+      // A native seek on an expired source can reset currentTime before the ticket arrives.
+      const position = requestedPosition ?? (Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
+      requestedPosition = null;
       const playing = !audio.paused;
       if (restore) audio.removeEventListener("loadedmetadata", restore);
       restore = () => {
@@ -49,7 +55,9 @@ export function ticketAudio(audio, { getSession, onError, onReady = () => {} }) 
         if (playing) audio.play().catch(() => onError("Нажмите «Воспроизвести», чтобы продолжить."));
       };
       audio.addEventListener("loadedmetadata", restore, { once: true });
-      expiresAt = Date.now() + ttl * 1000;
+      // Normally renew 60 seconds before expiry. For shorter valid TTLs,
+      // retain half the usable lifetime rather than renewing immediately.
+      renewAt = Date.now() + (ttl - Math.min(60, ttl / 2)) * 1000;
       audio.src = url.href;
       audio.load();
       onReady();
@@ -64,17 +72,30 @@ export function ticketAudio(audio, { getSession, onError, onReady = () => {} }) 
     }).finally(() => { pending = null; });
     return pending;
   };
-  const onPlay = () => {
-    if (Date.now() >= expiresAt - 60000) refresh().catch(() => {});
+  const renewalDue = () => !disposed && renewAt > 0 && Date.now() >= renewAt;
+  const onPlayIntent = () => {
+    // "play" precedes "playing"; do not wait for the old source to decode.
+    if (renewalDue()) refresh().catch(() => {});
+  };
+  const onPlaying = () => {
+    if (renewalDue()) refresh().catch(() => {});
     else schedule();
+  };
+  const onSeek = () => {
+    if (!renewalDue()) return;
+    if (Number.isFinite(audio.currentTime)) requestedPosition = audio.currentTime;
+    refresh().catch(() => {});
   };
   const onPause = () => clearTimeout(timer);
   const onAudioError = () => {
-    // One renewal after expiry; never loop on a codec/network error with a fresh ticket.
-    if (expiresAt && Date.now() >= expiresAt - 60000) refresh().catch(() => {});
+    // Clearing a denied/failed source may emit a late error: do not restart it.
+    if (disposed || !renewAt) return;
+    if (renewalDue()) refresh().catch(() => {});
     else onError("Не удалось воспроизвести медитацию. Попробуйте ещё раз.");
   };
-  audio.addEventListener("playing", onPlay);
+  audio.addEventListener("play", onPlayIntent);
+  audio.addEventListener("playing", onPlaying);
+  audio.addEventListener("seeking", onSeek);
   audio.addEventListener("pause", onPause);
   audio.addEventListener("error", onAudioError);
   return {
@@ -82,10 +103,11 @@ export function ticketAudio(audio, { getSession, onError, onReady = () => {} }) 
     dispose() {
       disposed = true;
       controller.abort();
-      audio.removeEventListener("playing", onPlay);
+      audio.removeEventListener("play", onPlayIntent);
+      audio.removeEventListener("playing", onPlaying);
+      audio.removeEventListener("seeking", onSeek);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("error", onAudioError);
-      if (restore) audio.removeEventListener("loadedmetadata", restore);
       stop();
     },
   };

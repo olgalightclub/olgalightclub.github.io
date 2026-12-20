@@ -4,7 +4,7 @@ const fs = require('node:fs');
 class Audio extends EventTarget {
   constructor() { super(); this.paused = true; this.currentTime = 0; this.src = ''; }
   pause() { this.paused = true; this.dispatchEvent(new Event('pause')); }
-  play() { this.paused = false; this.dispatchEvent(new Event('playing')); return Promise.resolve(); }
+  play() { this.paused = false; this.dispatchEvent(new Event('play')); this.dispatchEvent(new Event('playing')); return Promise.resolve(); }
   load() { this.pause(); }
   removeAttribute(key) { if (key === 'src') this.src = ''; }
 }
@@ -80,5 +80,56 @@ class Audio extends EventTarget {
   timed.pause(); assert.equal(scheduled, null);
   t.dispose();
   global.setTimeout = nativeTimeout; global.clearTimeout = nativeClear;
-  console.log('PASS: ticket contract, deduplication, position, denial, URL restrictions, disposal and late response');
+  // After a long pause, seeking or attempting play must renew without
+  // waiting for native media errors, while retaining the desired position.
+  const nativeNow = Date.now;
+  let now = 1700000000000, count = 0, release;
+  Date.now = () => now;
+  try {
+    global.fetch = async () => {
+      ++count;
+      if (count === 1) return { ok: true, json: async () => ({ url: AUDIO_ORIGIN + '/s/first', expires_in: 600 }) };
+      return new Promise(resolve => { release = resolve; });
+    };
+    const seek = new Audio();
+    const x = ticketAudio(seek, { getSession: async () => ({ access_token: 'synthetic' }), onError() {} });
+    await x.load();
+    seek.dispatchEvent(new Event('loadedmetadata'));
+    now += 601000;
+    seek.currentTime = 231; seek.dispatchEvent(new Event('seeking')); await Promise.resolve();
+    seek.dispatchEvent(new Event('seeking')); // pending is shared
+    assert.equal(count, 2);
+    seek.currentTime = 0; // the expired source can reset its position
+    const pending = x.load();
+    release({ ok: true, json: async () => ({ url: AUDIO_ORIGIN + '/s/new', expires_in: 600 }) });
+    await pending;
+    seek.dispatchEvent(new Event('loadedmetadata'));
+    assert.equal(seek.currentTime, 231);
+    assert.equal(seek.paused, true, 'seek must not autoplay');
+    assert.equal(seek.src, AUDIO_ORIGIN + '/s/new');
+    seek.dispatchEvent(new Event('seeking'));
+    assert.equal(count, 2, 'fresh seek must not renew');
+    now += 601000;
+    await seek.play(); await Promise.resolve();
+    assert.equal(count, 3, 'play intent must renew before playing');
+    const deniedPending = x.load();
+    release({ ok: false, status: 403 });
+    await assert.rejects(deniedPending, /no_access/);
+    assert.equal(seek.src, '');
+    seek.dispatchEvent(new Event('error')); seek.dispatchEvent(new Event('seeking'));
+    await Promise.resolve();
+    assert.equal(count, 3, 'late events after denial must not refetch or restart');
+    x.dispose();
+    seek.dispatchEvent(new Event('play')); seek.dispatchEvent(new Event('seeking'));
+    assert.equal(count, 3, 'disposed listeners cannot refetch');
+
+    global.fetch = async () => { ++count; return { ok: true, json: async () => ({ url: AUDIO_ORIGIN + '/s/short', expires_in: 60 }) }; };
+    const short = new Audio(), y = ticketAudio(short, { getSession: async () => ({ access_token: 'synthetic' }), onError() {} });
+    await y.load();
+    short.dispatchEvent(new Event('loadedmetadata'));
+    await short.play();
+    assert.equal(count, 4, 'a fresh yet short valid ticket must not immediately renew');
+    y.dispose();
+  } finally { Date.now = nativeNow; }
+  console.log('PASS: ticket contract, deduplication, position, denial, URL restrictions, disposal, late responses and expired paused seek/play');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
