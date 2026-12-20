@@ -9,6 +9,9 @@ const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonK
 const root = document.getElementById("olgalight-store");
 const TYPE = root.dataset.type || "meditation";
 const ACCOUNT = "/account/";
+// Enable each provider independently only after its checkout → confirmed access acceptance.
+// This is a presentation gate, not a replacement for server-side payment validation.
+const FIRST_PRACTICE_CHANNELS = Object.freeze({ stripe: false, tribute: false });
 
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -67,12 +70,8 @@ function actions(p, owned) {
     row.append(h("a", { class: "btn", href: `${ACCOUNT}?get=${p.slug}` }, "Получить бесплатно"));
     return row;
   }
-  // First release stays unavailable for purchase until provider acceptance is complete.
-  if (p.id === FIRST_PRACTICE) {
-    row.append(h("span", { class: "muted" }, "Скоро в продаже"));
-    return row;
-  }
-  if (p.stripe_price_id && p.price_usd_cents != null) {
+  const enabled = (provider) => p.id !== FIRST_PRACTICE || FIRST_PRACTICE_CHANNELS[provider] === true;
+  if (enabled("stripe") && p.stripe_price_id && p.price_usd_cents != null) {
     const b = h("button", { class: "btn", onclick: async () => {
       b.disabled = true;
       const { data } = await sb.functions.invoke("create-checkout", { body: { slug: p.slug, back: location.pathname } });
@@ -82,7 +81,7 @@ function actions(p, owned) {
     } }, `Купить ${usd(p.price_usd_cents)}`);
     row.append(b);
   }
-  if (p.tribute_url && p.price_rub != null) {
+  if (enabled("tribute") && p.tribute_url && p.price_rub != null) {
     row.append(h("a", { class: "btn secondary", href: p.tribute_url, target: "_blank", rel: "noopener" },
       `${p.price_rub.toLocaleString("ru-RU")} ₽ через Telegram`));
   }

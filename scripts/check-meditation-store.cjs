@@ -27,5 +27,18 @@ const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
   const retry = d.querySelector('button'); assert.equal(retry.hidden, false);
   retry.click(); assert.equal(retry.hidden, true);
   dom.window.close();
-  console.log('PASS: first-practice preview without asset rows, accessible title, approved copy, error/retry and disabled sales');
+  // Exercise alternate release states in a fresh synthetic DOM, without initiating payments.
+  for (const [stripe, tribute] of [[true,false],[false,true],[true,true]]) {
+    const fixture = new JSDOM('<div id="olgalight-store" data-type="meditation"></div>', {url:'https://example.test/account/meditations/',runScripts:'outside-only'});
+    const fw=fixture.window;
+    fw.HTMLMediaElement.prototype.load=function(){};
+    fw.CONFIG=w.CONFIG;
+    fw.supabase=w.supabase;
+    fw.eval(helper+'\n'+store.replace('{ stripe: false, tribute: false }', '{ stripe: '+stripe+', tribute: '+tribute+' }'));
+    await new Promise(r=>setTimeout(r,10));
+    assert.equal(fw.document.body.textContent.includes('Купить $15'),stripe);
+    assert.equal(fw.document.querySelectorAll('a[href*="payment"]').length,tribute?1:0);
+    fixture.window.close();
+  }
+  console.log('PASS: first-practice preview without asset rows, accessible title, approved copy, error/retry and independent provider gates (off by default)');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
