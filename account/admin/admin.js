@@ -318,12 +318,73 @@ async function clubAccessView() {
     h("div", { class: "card" }, rows.length ? rows : h("p", { class: "empty" }, "Пока никто не добавлен.")));
 }
 
+
+async function clubItemsView() {
+  const { data: items, error: loadError } = await sb.from("club_items").select("id,slug,title,kind,summary,body,status,sort").order("sort").order("created_at");
+  if (loadError) { render(notice("Не удалось загрузить библиотеку: " + loadError.message, true)); return; }
+  const title = h("input", { type: "text", required: true, maxlength: "160", id: "club-title" });
+  const slug = h("input", { type: "text", placeholder: "адрес из названия", maxlength: "80", id: "club-slug" });
+  const kind = h("select", { id: "club-kind" }, Object.entries({
+    article: "Статья", practice: "Практика", lesson: "Урок",
+    book: "Книжный клуб", announcement: "Анонс"
+  }).map(([v, t]) => h("option", { value: v }, t)));
+  const summary = h("textarea", { id: "club-summary", rows: "2", maxlength: "500" });
+  const body = h("textarea", { id: "club-body", rows: "12" });
+  const status = h("div", { role: "status" });
+  const selected = h("input", { type: "hidden" });
+  const save = h("button", { type: "submit", class: "btn" }, "Сохранить черновик");
+  const reset = () => { selected.value = ""; title.value = slug.value = summary.value = body.value = ""; kind.value = "article"; save.textContent = "Сохранить черновик"; };
+  const rows = (items ?? []).map((item) => h("div", { class: "track admin-row" },
+    h("b", {}, item.title),
+    h("span", { class: "badge" + (item.status === "published" ? " published" : "") }, STATUS[item.status]),
+    h("div", { class: "muted" }, [item.kind, item.slug].join(" · ")),
+    h("button", { type: "button", class: "link", onclick: () => {
+      selected.value = item.id; title.value = item.title; slug.value = item.slug;
+      kind.value = item.kind; summary.value = item.summary ?? ""; body.value = item.body ?? "";
+      save.textContent = "Сохранить изменения"; scrollTo(0, 0);
+    } }, "Редактировать"),
+    h("button", { type: "button", class: "link", onclick: async () => {
+      const next = item.status === "published" ? "draft" : "published";
+      if (next === "published" && !confirm("Опубликовать для действующих участников клуба?")) return;
+      const { error } = await sb.from("club_items").update({ status: next }).eq("id", item.id);
+      if (error) status.replaceChildren(notice("Не получилось изменить статус: " + error.message, true));
+      else clubItemsView();
+    } }, item.status === "published" ? "Снять с публикации" : "Опубликовать")));
+  render(h("h1", {}, "Клубная библиотека"),
+    h("p", { class: "muted" }, "Статьи и материалы видят только участники с действующим клубным доступом. Черновики видны только администратору."),
+    h("form", { class: "card", onsubmit: async (e) => {
+      e.preventDefault(); if (save.disabled) return;
+      const row = { title: title.value.trim(), slug: (slug.value.trim() || slugify(title.value)).toLowerCase(),
+        kind: kind.value, summary: summary.value.trim() || null, body: body.value.trim() || null };
+      if (!/^[a-z0-9-]+$/.test(row.slug)) { status.replaceChildren(notice("Адрес: латиница, цифры и дефис.", true)); return; }
+      save.disabled = true;
+      try {
+        const q = selected.value ? sb.from("club_items").update(row).eq("id", selected.value) :
+          sb.from("club_items").insert({ ...row, status: "draft" });
+        const { error } = await q;
+        if (error) throw error;
+        clubItemsView();
+      } catch (err) { status.replaceChildren(notice("Не сохранилось: " + err.message, true)); }
+      finally { save.disabled = false; }
+    } },
+      h("h2", { style: "margin-top:0" }, "Материал"),
+      h("label", { for: "club-title" }, "Название"), title,
+      h("label", { for: "club-slug" }, "Адрес"), slug,
+      h("label", { for: "club-kind" }, "Тип"), kind,
+      h("label", { for: "club-summary" }, "Короткое описание"), summary,
+      h("label", { for: "club-body" }, "Текст"), body,
+      h("div", { class: "row" }, save, h("button", { type: "button", class: "link", onclick: reset }, "Новый материал")), status),
+    h("h2", {}, "Материалы"),
+    h("div", { class: "card" }, rows.length ? rows : h("p", { class: "empty" }, "Пока пусто.")));
+}
+
 async function main() {
   if (!(await guard())) return;
   const edit = params.get("edit");
   if (edit) await editView(edit);
   else if (params.get("view") === "access") await accessView();
   else if (params.get("view") === "club") await clubAccessView();
+  else if (params.get("view") === "club-items") await clubItemsView();
   else await listView();
 }
 main().catch((e) => { console.error(e); render(notice("Ошибка админ-панели. Обновите страницу.", true)); });
