@@ -66,7 +66,7 @@ function displayNames(user, profile) {
   return { first: meta.first_name || profile?.name?.split(" ")[0] || "", last: meta.last_name || "" };
 }
 
-function loginView() {
+function loginView(message = params.get("get") ? "Войдите, и подарок сразу появится в вашем кабинете." : params.get("paid") === "1" ? "Войдите с email, который указали при оплате, чтобы проверить покупку." : null) {
   const email = h("input", { type: "email", id: "email", autocomplete: "email", required: true, placeholder: "you@example.com" });
   const first = h("input", { type: "text", id: "first-name", autocomplete: "given-name", required: true, maxlength: "80" });
   const last = h("input", { type: "text", id: "last-name", autocomplete: "family-name", required: true, maxlength: "80" });
@@ -114,6 +114,7 @@ function loginView() {
   const tgBox = CONFIG.telegramEnabled ? h("div", { id: "tg-login" }) : null;
   render(
     h("h1", {}, "Вход в личный кабинет"),
+    message ? notice(message) : null,
     h("div", { class: "card login-card" }, form, status),
     tgBox ? h("div", { class: "card" }, tgBox) : null,
   );
@@ -504,7 +505,7 @@ async function route() {
   if (revision !== routeRevision) return;
   shownFor = session?.user.id ?? null;
   const logout = document.getElementById("logout");
-  if (!session) { logout.hidden = true; const pending = readPendingLogin(); if (pending) { codeStep(pending.email); return; } loginView(params.get("get") ? "Войдите, и подарок сразу появится в вашем кабинете." : params.get("paid") ? "Войдите с email, который указали при оплате, чтобы проверить покупку." : null); return; }
+  if (!session) { logout.hidden = true; const pending = readPendingLogin(); if (pending) { codeStep(pending.email); return; } loginView(); return; }
   logout.hidden = false;
   try {
     const { data: profile, error } = await sb.from("profiles").select("name").eq("id", session.user.id).single();
