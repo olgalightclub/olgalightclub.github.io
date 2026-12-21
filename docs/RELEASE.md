@@ -161,3 +161,7 @@ At Olga’s request, both visible labels «Платные практики» in 
 
 ## 20 December — first-practice currency choice
 At Olga's request the first practice has one collapsed «Купить» button; expanding it shows $15 and 1500 RUB. Expansion makes no network call. Stripe checkout retains the dedicated route; the RUB option is disabled and explicitly unavailable until Tribute's verified fulfillment is accepted. The existing provider gates remain unchanged. Production DB readback: published, both prices correct, Tribute ID NULL. Synthetic JSDOM and real Chromium (390/1440, local provider fixtures) verify disclosure, both options, disabled RUB, no request on expansion, exact Stripe route and untrusted checkout URL rejection. Existing legacy static/browser failures remain unchanged; no real payment or secret used. Rollback: revert this PR.
+
+
+## 20 December — responsive meditation catalog
+A single published practice fills its section; at 761px and wider the existing cover is alongside the details and purchase controls, otherwise stacked. Multiple products use an auto-fitting grid. Storefront JSDOM regression passes, including preview, cancel anchor and unchanged independent currency gates. Local Chromium executable unavailable in this environment; verify the live catalog after release. No product or payment state, audio URLs, protected access, or shared cabinet styles changed. Rollback: revert the layout PR.
