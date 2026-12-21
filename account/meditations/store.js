@@ -71,7 +71,7 @@ function actions(p, owned) {
     return row;
   }
   const enabled = (provider) => p.id !== FIRST_PRACTICE || FIRST_PRACTICE_CHANNELS[provider] === true;
-  if (enabled("stripe") && p.stripe_price_id && p.price_usd_cents != null) {
+  if (enabled("stripe") && (p.id === FIRST_PRACTICE ? p.stripe_price_id === null && p.price_usd_cents === 1500 : !!p.stripe_price_id && p.price_usd_cents != null)) {
     const first = p.id === FIRST_PRACTICE;
     const status = h("div", { role: "status" });
     const b = h("button", { class: "btn", onclick: async () => {
