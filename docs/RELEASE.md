@@ -87,3 +87,7 @@ Rollback: revert the release merge; base de0abe4f0d26a3be1a58145a6748f2a3d45da47
 Olga requested smaller, equal practice windows and clear separation. Converted the open catalog to a scalable grid of equal-height cards with consistent 176px cover slots (148px on narrow screens), 24px gaps (20px mobile), and aligned actions. Both detail pages now use a compact 240×160px cover (192×128px mobile). Existing artwork is contained without cropping or distortion. All practice text, original images, audio sources, URLs, access rules and program landing remain unchanged. Versioned the shared stylesheet URL on the three library pages to avoid stale mobile styles.
 Validation: static HTML/HTTP/asset/route checks, equal shared frame rules, responsive breakpoints, unchanged audio, links and protected files passed. check-site.py reports the pre-existing analytics consent hash mismatch; check-browser.cjs cannot launch the unavailable local Chromium executable. Live desktop layout checks follow deployment.
 Rollback: revert the release merge; base c970f51993854e93f12fd659c2c43a56ad79ddfa.
+
+
+## 20 December 2026 — public prayer
+Independent release: Молитва принятия, complete 4:40 recording; no account/payment dependency. Approved cover converted to WebP; original recording encoded AAC for web playback. Only public library files changed; paid practice branch unaffected.
