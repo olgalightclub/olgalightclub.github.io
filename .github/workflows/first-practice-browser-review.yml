@@ -1,0 +1,126 @@
+name: First practice browser review
+on:
+  push:
+    branches:
+      - codex/first-paid-meditation-player
+permissions:
+  contents: read
+concurrency:
+  group: first-practice-browser-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned Playwright and DOM test dependency
+        run: npm install --prefix "$RUNNER_TEMP/first-practice-qa" --ignore-scripts --no-package-lock --no-audit --no-fund playwright@1.62.1 jsdom@26.1.0
+      - name: Install browser engine
+        run: |
+          "$RUNNER_TEMP/first-practice-qa/node_modules/.bin/playwright" install --with-deps '${{ matrix.engine }}'
+      - name: Static and synthetic cabinet checks
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules"
+          node scripts/check-account-auth.cjs
+          node scripts/check-meditation-audio.cjs
+          node scripts/check-meditation-store.cjs
+          node scripts/check-meditation-cabinet.cjs
+      - name: Real browser engine with isolated media fixture
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-browser.cjs
+      - name: Actual public excerpt in the local review catalog
+        env:
+          BROWSER_ENGINE: ${{ matrix.engine }}
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-public-preview.cjs
+      - name: Strict protected-player fixture with actual public MP3
+        if: ${{ always() && !cancelled() && matrix.engine == 'chromium' }}
+        env:
+          BROWSER_ENGINE: chromium
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-browser-public-mp3.cjs
+      - name: Diagnose MP3 index and native seek (local controls only)
+        if: ${{ always() && !cancelled() && matrix.engine == 'webkit' }}
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          command -v ffmpeg
+          command -v ffprobe
+          NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-mp3-seek-metadata.cjs
+  apple-webkit:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install pinned WebKit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/first-practice-qa" --ignore-scripts --no-package-lock --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/first-practice-qa/node_modules/.bin/playwright" install webkit
+      - name: Actual public excerpt on macOS WebKit (not physical Safari or iPad)
+        env:
+          BROWSER_ENGINE: webkit
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-public-preview.cjs
+      - name: Apple WebKit protected cabinet fixture (synthetic auth and audio)
+        if: ${{ always() && !cancelled() }}
+        env:
+          BROWSER_ENGINE: webkit
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-browser.cjs
+      - name: Strict Apple protected-player fixture with actual public MP3
+        if: ${{ always() && !cancelled() }}
+        env:
+          BROWSER_ENGINE: webkit
+        run: NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules" node scripts/check-meditation-browser-public-mp3.cjs
+  current-site-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install pinned Chromium for loopback regression
+        run: |
+          npm install --prefix "$RUNNER_TEMP/first-practice-qa" --ignore-scripts --no-package-lock --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/first-practice-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Compare branch and main without publishing
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/first-practice-main" origin/main
+          git diff --exit-code origin/main -- CNAME tarotschool-model/index.html privacy/index.html analytics-consent.js magic-camp/index.html index.html assets/site.js assets/site.css codes/ en/ my-codes/
+          export NODE_PATH="$RUNNER_TEMP/first-practice-qa/node_modules"
+          export CHROMIUM_PATH="$(node -e "process.stdout.write(require('playwright').chromium.executablePath())")"
+          echo "CURRENT_MAIN $(git rev-parse origin/main)"
+          echo "REVIEW_HEAD $(git rev-parse HEAD)"
+          set +e
+          branch_failed=0
+          for label in main review; do
+            dir="$GITHUB_WORKSPACE"
+            if [ "$label" = main ]; then dir="$RUNNER_TEMP/first-practice-main"; fi
+            echo "===== $label STATIC ====="
+            python3 "$dir/scripts/check-site.py"
+            static_rc=$?
+            python3 -m http.server 8080 --bind 127.0.0.1 --directory "$dir" >"$RUNNER_TEMP/site-$label-http.log" 2>&1 &
+            server=$!
+            for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/ && break; sleep 1; done
+            export BASE_URL=http://127.0.0.1:8080
+            echo "===== $label LEGACY BROWSER ====="
+            timeout 120s node "$dir/scripts/check-browser.cjs"
+            legacy_rc=$?
+            echo "===== $label CURRENT SMOKE ====="
+            timeout 180s node "$GITHUB_WORKSPACE/scripts/check-site-current-smoke.cjs"
+            smoke_rc=$?
+            kill "$server"; wait "$server" 2>/dev/null
+            echo "RESULT $label static=$static_rc legacy_browser=$legacy_rc current_smoke=$smoke_rc"
+            if [ "$label" = review ] && { [ "$static_rc" != 0 ] || [ "$legacy_rc" != 0 ] || [ "$smoke_rc" != 0 ]; }; then branch_failed=1; fi
+          done
+          git worktree remove --force "$RUNNER_TEMP/first-practice-main"
+          exit "$branch_failed"

@@ -1,6 +1,7 @@
 // Витрина для сайта: описание, фрагмент, покупка. Полные версии здесь не отдаются:
 // фрагменты лежат в публичном хранилище, полные открываются только в кабинете после покупки.
 import { CONFIG } from "/account/config.js";
+import { FIRST_PRACTICE, previewUrl } from "../meditation-audio.js";
 
 const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -8,6 +9,9 @@ const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonK
 const root = document.getElementById("olgalight-store");
 const TYPE = root.dataset.type || "meditation";
 const ACCOUNT = "/account/";
+// Enable each provider independently only after its checkout → confirmed access acceptance.
+// This is a presentation gate, not a replacement for server-side payment validation.
+const FIRST_PRACTICE_CHANNELS = Object.freeze({ stripe: true, tribute: false });
 
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -22,11 +26,33 @@ function h(tag, attrs = {}, ...children) {
 }
 const usd = (c) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 
-function preview(asset) {
-  const audio = h("audio", { controls: true, preload: "none", controlslist: "nodownload", oncontextmenu: (e) => e.preventDefault() });
-  sb.functions.invoke("get-asset-url", { body: { asset_id: asset.id } })
-    .then(({ data }) => { if (data?.url) audio.src = data.url; });
-  return h("div", { class: "track" }, h("span", { class: "muted" }, "Фрагмент"), audio);
+function preview(asset, productId) {
+  const audio = h("audio", { controls: true, preload: "none", controlslist: "nodownload", "aria-label": "Фрагмент практики", oncontextmenu: (e) => e.preventDefault() });
+  const status = h("div", { role: "status" });
+  const retry = h("button", { type: "button", class: "link", hidden: true }, "Повторить");
+  const failed = () => {
+    status.replaceChildren(h("p", { class: "notice error" }, "Не удалось загрузить фрагмент. Попробуйте ещё раз."));
+    retry.hidden = false;
+  };
+  const load = async () => {
+    retry.hidden = true;
+    status.replaceChildren();
+    try {
+      let url = previewUrl(productId);
+      if (!url) {
+        const { data, error } = await sb.functions.invoke("get-asset-url", { body: { asset_id: asset.id } });
+        if (error || !data?.url) throw new Error("preview_unavailable");
+        url = data.url;
+      }
+      audio.src = url;
+      audio.load();
+    } catch { failed(); }
+  };
+  retry.addEventListener("click", load);
+  audio.addEventListener("error", failed);
+  load();
+  return h("div", { class: "track" }, h("span", { class: "muted" }, "Фрагмент практики"), audio,
+    h("p", { class: "muted" }, "Это ознакомительный фрагмент. Если вы слушали с закрытыми глазами, мягко вернитесь вниманием к телу и откройте глаза."), status, retry);
 }
 
 function actions(p, owned) {
@@ -44,17 +70,40 @@ function actions(p, owned) {
     row.append(h("a", { class: "btn", href: `${ACCOUNT}?get=${p.slug}` }, "Получить бесплатно"));
     return row;
   }
-  if (p.stripe_price_id && p.price_usd_cents != null) {
+  const enabled = (provider) => p.id !== FIRST_PRACTICE || FIRST_PRACTICE_CHANNELS[provider] === true;
+  if (enabled("stripe") && (p.id === FIRST_PRACTICE ? p.stripe_price_id === null && p.price_usd_cents === 1500 : !!p.stripe_price_id && p.price_usd_cents != null)) {
+    const first = p.id === FIRST_PRACTICE;
+    const status = h("div", { role: "status" });
     const b = h("button", { class: "btn", onclick: async () => {
+      if (b.disabled) return;
       b.disabled = true;
-      const { data } = await sb.functions.invoke("create-checkout", { body: { slug: p.slug, back: location.pathname } });
-      if (data?.url) { location.href = data.url; return; }
-      b.disabled = false;
-      row.append(h("div", { class: "notice error" }, "Оплата сейчас недоступна, попробуйте позже."));
+      status.replaceChildren();
+      try {
+        // First-practice fulfillment is isolated from the legacy checkout route.
+        // The presentation flag remains OFF; the dedicated backend must also gate sales.
+        const { data, error } = await sb.functions.invoke(first ? "stripe-parents-live" : "create-checkout", { body: { slug: p.slug, back: location.pathname } });
+        if (error) {
+          let code;
+          try { code = (await error.context.json()).error; } catch { /* no response body */ }
+          if (first && code === "already_owned") { location.href = `${ACCOUNT}?product=${encodeURIComponent(p.slug)}`; return; }
+          throw new Error("checkout_unavailable");
+        }
+        if (data?.url) {
+          if (first) {
+            const u = new URL(data.url);
+            if (u.origin !== "https://checkout.stripe.com" || u.username || u.password) throw new Error("invalid_checkout_url");
+          }
+          location.href = data.url; return;
+        }
+        throw new Error("checkout_unavailable");
+      } catch {
+        b.disabled = false;
+        status.replaceChildren(h("div", { class: "notice error" }, "Оплата сейчас недоступна, попробуйте позже."));
+      }
     } }, `Купить ${usd(p.price_usd_cents)}`);
-    row.append(b);
+    row.append(b, status);
   }
-  if (p.tribute_url && p.price_rub != null) {
+  if (enabled("tribute") && p.tribute_url && p.price_rub != null) {
     row.append(h("a", { class: "btn secondary", href: p.tribute_url, target: "_blank", rel: "noopener" },
       `${p.price_rub.toLocaleString("ru-RU")} ₽ через Telegram`));
   }
@@ -72,7 +121,7 @@ async function main() {
   let owned = new Set();
   const { data: { session } } = await sb.auth.getSession();
   if (session) {
-    const { data: ents } = await sb.from("entitlements").select("product_id").is("revoked_at", null);
+    const { data: ents } = await sb.from("entitlements").select("product_id").eq("user_id", session.user.id).is("revoked_at", null);
     owned = new Set((ents ?? []).map((e) => e.product_id));
   }
 
@@ -82,11 +131,11 @@ async function main() {
     const items = (p.product_bundle_items ?? []).sort((a, b) => a.sort - b.sort).map((i) => i.products?.title).filter(Boolean);
     return h("article", { class: "card med", id: p.slug },
       p.cover_url ? h("img", { class: "cover", src: p.cover_url, alt: "", loading: "lazy" }) : null,
-      h("h3", { class: "title" }, p.title),
+      h("h3", { class: p.id === FIRST_PRACTICE && p.cover_url ? "sr-only" : "title" }, p.title),
       p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
       p.description ? h("p", { class: "desc" }, p.description) : null,
       items.length ? h("p", {}, h("b", {}, "Входят: "), items.join(", ")) : null,
-      pv ? preview(pv) : null,
+      (pv || previewUrl(p.id)) ? preview(pv, p.id) : null,
       actions(p, owned.has(p.id)));
   };
   // Группировка по сериям и темам («Сила» и т. п.); без серии — в конце, без заголовка.
@@ -96,8 +145,18 @@ async function main() {
   const loose = paid.filter((p) => !p.series);
   const grid = (items, extra = "") => h("div", { class: `store-grid ${extra}`.trim() }, items.map(card));
   root.replaceChildren(
+    ...(new URLSearchParams(location.search).get("cancelled") === "1"
+      ? [h("div", { class: "notice", role: "status" }, "Оплата не завершена. Вы можете вернуться к практике и попробовать ещё раз.")]
+      : []),
     ...(open.length ? [h("h2", { class: "series" }, "В открытом доступе"), grid(open, "store-open")] : []),
     ...series.flatMap((name) => [h("h2", { class: "series" }, name), grid(paid.filter((p) => p.series === name))]),
     ...(loose.length ? [h("h2", { class: "series" }, "Отдельные практики"), grid(loose)] : []));
+  // The library and the cancellation return link can target a card that is
+  // rendered only after the published-products request has completed.
+  const anchor = location.hash.slice(1);
+  if (/^[a-z0-9-]+$/.test(anchor)) {
+    const target = document.getElementById(anchor);
+    if (target && root.contains(target)) target.scrollIntoView?.({ block: "start" });
+  }
 }
 main();
