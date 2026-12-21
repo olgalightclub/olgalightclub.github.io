@@ -21,7 +21,7 @@ const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
   assert(d.body.textContent.includes('Фрагмент практики'));
   assert(d.body.textContent.includes('мягко вернитесь'));
   assert.equal(d.querySelectorAll('a[href*="payment"]').length, 0);
-  assert(!d.body.textContent.includes('Купить'));
+  assert(d.body.textContent.includes('Купить $15'));
   audio.dispatchEvent(new w.Event('error'));
   assert(d.body.textContent.includes('Не удалось загрузить фрагмент'));
   const retry = d.querySelector('button'); assert.equal(retry.hidden, false);
@@ -37,7 +37,7 @@ const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
   await new Promise(r=>setTimeout(r,10));
   assert(cw.document.body.textContent.includes('Оплата не завершена.'));
   assert.equal(scrolled, product.slug, 'async catalog load must scroll to the requested card');
-  assert(!cw.document.body.textContent.includes('Купить'));
+  assert(cw.document.body.textContent.includes('Купить $15'));
   cancelled.window.close();
   const library = new JSDOM(fs.readFileSync(__dirname + '/../library/index.html', 'utf8'));
   const entry = library.window.document.querySelector('#paid-practices article');
@@ -47,14 +47,14 @@ const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
   assert.equal(library.window.document.querySelectorAll('#open-access article').length, 3);
   library.window.close();
   // Exercise alternate release states in a fresh synthetic DOM, without initiating payments.
-  for (const [stripe, tribute] of [[true,false],[false,true],[true,true]]) {
+  for (const [stripe, tribute] of [[false,false],[false,true],[true,true]]) {
     const fixture = new JSDOM('<div id="olgalight-store" data-type="meditation"></div>', {url:'https://example.test/account/meditations/',runScripts:'outside-only'});
     const fw=fixture.window;
     fw.HTMLMediaElement.prototype.load=function(){};
     fw.CONFIG=w.CONFIG;
     const calls=[];
     fw.supabase={createClient:()=>({...w.supabase.createClient(),functions:{invoke:async(name,opts)=>{calls.push({name,slug:opts.body.slug});return {data:{url:'https://untrusted.example.test'},error:null};}}})};
-    fw.eval(helper+'\n'+store.replace('{ stripe: false, tribute: false }', '{ stripe: '+stripe+', tribute: '+tribute+' }'));
+    fw.eval(helper+'\n'+store.replace('{ stripe: true, tribute: false }', '{ stripe: '+stripe+', tribute: '+tribute+' }'));
     await new Promise(r=>setTimeout(r,10));
     assert.equal(fw.document.body.textContent.includes('Купить $15'),stripe);
     assert.equal(fw.document.querySelectorAll('a[href*="payment"]').length,tribute?1:0);
@@ -67,5 +67,5 @@ const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
     } else assert.equal(calls.length,0);
     fixture.window.close();
   }
-  console.log('PASS: first-practice preview without asset rows, accessible title, approved copy, cancel status, error/retry and independent provider gates (off by default), exact isolated checkout route and untrusted URL rejection');
+  console.log('PASS: first-practice preview without asset rows, accessible title, approved copy, cancel status, error/retry and independent provider gates (Stripe on, Tribute off), exact isolated checkout route and untrusted URL rejection');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
