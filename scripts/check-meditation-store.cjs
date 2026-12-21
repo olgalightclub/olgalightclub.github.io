@@ -29,13 +29,23 @@ const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
   dom.window.close();
   const cancelled = new JSDOM('<div id="olgalight-store" data-type="meditation"></div>', {url:'https://example.test/account/meditations/?cancelled=1#'+product.slug,runScripts:'outside-only'});
   const cw=cancelled.window;
+  let scrolled = null;
+  cw.HTMLElement.prototype.scrollIntoView = function () { scrolled = this.id; };
   cw.HTMLMediaElement.prototype.load=function(){};
   cw.CONFIG=w.CONFIG; cw.supabase=w.supabase;
   cw.eval(helper+'\n'+store);
   await new Promise(r=>setTimeout(r,10));
   assert(cw.document.body.textContent.includes('Оплата не завершена.'));
+  assert.equal(scrolled, product.slug, 'async catalog load must scroll to the requested card');
   assert(!cw.document.body.textContent.includes('Купить'));
   cancelled.window.close();
+  const library = new JSDOM(fs.readFileSync(__dirname + '/../library/index.html', 'utf8'));
+  const entry = library.window.document.querySelector('#paid-practices article');
+  assert(entry && entry.querySelector('h3').textContent === product.title);
+  assert.equal(entry.querySelector('a.btn').getAttribute('href'), '/account/meditations/#'+product.slug);
+  assert.equal(entry.querySelector('img').getAttribute('src'), '/assets/meditations/'+product.slug+'.webp');
+  assert.equal(library.window.document.querySelectorAll('#open-access article').length, 3);
+  library.window.close();
   // Exercise alternate release states in a fresh synthetic DOM, without initiating payments.
   for (const [stripe, tribute] of [[true,false],[false,true],[true,true]]) {
     const fixture = new JSDOM('<div id="olgalight-store" data-type="meditation"></div>', {url:'https://example.test/account/meditations/',runScripts:'outside-only'});

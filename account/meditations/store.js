@@ -151,5 +151,12 @@ async function main() {
     ...(open.length ? [h("h2", { class: "series" }, "В открытом доступе"), grid(open, "store-open")] : []),
     ...series.flatMap((name) => [h("h2", { class: "series" }, name), grid(paid.filter((p) => p.series === name))]),
     ...(loose.length ? [h("h2", { class: "series" }, "Отдельные практики"), grid(loose)] : []));
+  // The library and the cancellation return link can target a card that is
+  // rendered only after the published-products request has completed.
+  const anchor = location.hash.slice(1);
+  if (/^[a-z0-9-]+$/.test(anchor)) {
+    const target = document.getElementById(anchor);
+    if (target && root.contains(target)) target.scrollIntoView?.({ block: "start" });
+  }
 }
 main();
