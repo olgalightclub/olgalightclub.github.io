@@ -6,6 +6,22 @@
   <title>Медитации · Olga Light</title>
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/account/account.css">
+  <style>
+    /* Fill available columns according to actual products, never empty slots. */
+    #olgalight-store .store-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+    #olgalight-store .med-body { min-width: 0; }
+    @media (min-width: 761px) {
+      #olgalight-store .store-grid > .card:only-child { padding: clamp(22px, 3vw, 36px); }
+      #olgalight-store .store-grid > .card:only-child:has(> .cover) {
+        display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: clamp(24px, 4vw, 48px); align-items: start;
+      }
+      #olgalight-store .store-grid > .card:only-child > .cover { display: block; margin: 0; }
+      #olgalight-store .store-grid > .card:only-child .med-body > :first-child:not(.sr-only),
+      #olgalight-store .store-grid > .card:only-child .med-body > .sr-only + .muted { margin-top: 0; }
+      #olgalight-store .store-grid > .card:only-child .desc { font-size: 17px; }
+    }
+  </style>
 </head>
 <body>
   <header class="top">
@@ -19,6 +35,6 @@
     <div id="olgalight-store" data-type="meditation" aria-live="polite"><p class="muted">Загрузка…</p></div>
   </main>
   <script src="/account/vendor/supabase-2.120.0.js"></script>
-  <script type="module" src="./store.js?v=20261221-currency1"></script>
+  <script type="module" src="./store.js?v=20261221-catalog-layout1"></script>
 </body>
 </html>
