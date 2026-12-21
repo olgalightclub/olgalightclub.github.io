@@ -11,7 +11,7 @@ const TYPE = root.dataset.type || "meditation";
 const ACCOUNT = "/account/";
 // Enable each provider independently only after its checkout → confirmed access acceptance.
 // This is a presentation gate, not a replacement for server-side payment validation.
-const FIRST_PRACTICE_CHANNELS = Object.freeze({ stripe: false, tribute: false });
+const FIRST_PRACTICE_CHANNELS = Object.freeze({ stripe: true, tribute: false });
 
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
