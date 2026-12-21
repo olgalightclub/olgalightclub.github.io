@@ -7,7 +7,7 @@ const { JSDOM } = require(process.env.JSDOM_MODULE || 'jsdom');
   const w = dom.window;
   w.HTMLMediaElement.prototype.load = function () {};
   const id = '780d65b7-23c0-4a03-ac6e-0b6153000d2c';
-  const product = { id, slug: 'proshchenie-i-prinyatie-roditeley', title: 'Прощение и принятие родителей', cover_url: '/approved.webp', type: 'meditation', product_assets: [], product_bundle_items: [], stripe_price_id: 'synthetic-price', price_usd_cents: 1500, tribute_url: 'https://example.test/payment', price_rub: 1500 };
+  const product = { id, slug: 'proshchenie-i-prinyatie-roditeley', title: 'Прощение и принятие родителей', cover_url: '/approved.webp', type: 'meditation', product_assets: [], product_bundle_items: [], stripe_price_id: null, price_usd_cents: 1500, tribute_url: 'https://example.test/payment', price_rub: 1500 };
   const q = { select() { return q; }, eq() { return q; }, in() { return q; }, order: async () => ({ data: [product] }) };
   w.CONFIG = { supabaseUrl: 'https://example.test', supabaseAnonKey: 'synthetic' };
   w.supabase = { createClient: () => ({ from: () => q, auth: { getSession: async () => ({ data: { session: null } }) }, functions: { invoke() { throw new Error('unexpected backend request'); } } }) };
