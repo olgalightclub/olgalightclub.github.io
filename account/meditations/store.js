@@ -148,12 +148,13 @@ async function main() {
     const items = (p.product_bundle_items ?? []).sort((a, b) => a.sort - b.sort).map((i) => i.products?.title).filter(Boolean);
     return h("article", { class: "card med", id: p.slug },
       p.cover_url ? h("img", { class: "cover", src: p.cover_url, alt: "", loading: "lazy" }) : null,
-      h("h3", { class: p.id === FIRST_PRACTICE && p.cover_url ? "sr-only" : "title" }, p.title),
-      p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
-      p.description ? h("p", { class: "desc" }, p.description) : null,
-      items.length ? h("p", {}, h("b", {}, "Входят: "), items.join(", ")) : null,
-      (pv || previewUrl(p.id)) ? preview(pv, p.id) : null,
-      actions(p, owned.has(p.id)));
+      h("div", { class: "med-body" },
+        h("h3", { class: p.id === FIRST_PRACTICE && p.cover_url ? "sr-only" : "title" }, p.title),
+        p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
+        p.description ? h("p", { class: "desc" }, p.description) : null,
+        items.length ? h("p", {}, h("b", {}, "Входят: "), items.join(", ")) : null,
+        (pv || previewUrl(p.id)) ? preview(pv, p.id) : null,
+        actions(p, owned.has(p.id))));
   };
   // Группировка по сериям и темам («Сила» и т. п.); без серии — в конце, без заголовка.
   const open = products.filter((p) => p.is_free);
