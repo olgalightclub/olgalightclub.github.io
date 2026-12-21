@@ -70,9 +70,11 @@ function actions(p, owned) {
     row.append(h("a", { class: "btn", href: `${ACCOUNT}?get=${p.slug}` }, "Получить бесплатно"));
     return row;
   }
-  const enabled = (provider) => p.id !== FIRST_PRACTICE || FIRST_PRACTICE_CHANNELS[provider] === true;
-  if (enabled("stripe") && (p.id === FIRST_PRACTICE ? p.stripe_price_id === null && p.price_usd_cents === 1500 : !!p.stripe_price_id && p.price_usd_cents != null)) {
-    const first = p.id === FIRST_PRACTICE;
+  const first = p.id === FIRST_PRACTICE;
+  const enabled = (provider) => !first || FIRST_PRACTICE_CHANNELS[provider] === true;
+  const stripeAvailable = enabled("stripe") && (first ? p.stripe_price_id === null && p.price_usd_cents === 1500 : !!p.stripe_price_id && p.price_usd_cents != null);
+  const tributeAvailable = enabled("tribute") && p.tribute_url && p.price_rub != null;
+  if (stripeAvailable) {
     const status = h("div", { role: "status" });
     const b = h("button", { class: "btn", onclick: async () => {
       if (b.disabled) return;
@@ -80,7 +82,7 @@ function actions(p, owned) {
       status.replaceChildren();
       try {
         // First-practice fulfillment is isolated from the legacy checkout route.
-        // The presentation flag remains OFF; the dedicated backend must also gate sales.
+        // The dedicated backend also gates sales.
         const { data, error } = await sb.functions.invoke(first ? "stripe-parents-live" : "create-checkout", { body: { slug: p.slug, back: location.pathname } });
         if (error) {
           let code;
@@ -100,12 +102,27 @@ function actions(p, owned) {
         b.disabled = false;
         status.replaceChildren(h("div", { class: "notice error" }, "Оплата сейчас недоступна, попробуйте позже."));
       }
-    } }, `Купить ${usd(p.price_usd_cents)}`);
+    } }, first ? `Оплатить ${usd(p.price_usd_cents)}` : `Купить ${usd(p.price_usd_cents)}`);
     row.append(b, status);
   }
-  if (enabled("tribute") && p.tribute_url && p.price_rub != null) {
+  if (first && !stripeAvailable && tributeAvailable && p.price_usd_cents != null) {
+    row.append(h("button", { class: "btn secondary", type: "button", disabled: true }, `${usd(p.price_usd_cents)} — пока недоступно`));
+  }
+  if (tributeAvailable) {
     row.append(h("a", { class: "btn secondary", href: p.tribute_url, target: "_blank", rel: "noopener" },
-      `${p.price_rub.toLocaleString("ru-RU")} ₽ через Telegram`));
+      first ? `Оплатить ${p.price_rub.toLocaleString("ru-RU")} ₽` : `${p.price_rub.toLocaleString("ru-RU")} ₽ через Telegram`));
+  }
+  if (first && stripeAvailable && !tributeAvailable && p.price_rub != null) {
+    row.append(h("button", { class: "btn secondary", type: "button", disabled: true }, `${p.price_rub.toLocaleString("ru-RU")} ₽ — пока недоступно`));
+  }
+  if (first && (stripeAvailable || tributeAvailable)) {
+    const panelId = `payment-options-${p.slug}`;
+    const panel = h("div", { id: panelId, hidden: true }, h("p", { class: "muted" }, "Выберите валюту оплаты"), row);
+    const buy = h("button", { type: "button", class: "btn", "aria-expanded": "false", "aria-controls": panelId, onclick: () => {
+      panel.hidden = !panel.hidden;
+      buy.setAttribute("aria-expanded", String(!panel.hidden));
+    } }, "Купить");
+    return h("div", {}, h("div", { class: "row" }, buy), panel);
   }
   if (!row.children.length) row.append(h("span", { class: "muted" }, "Скоро в продаже"));
   return row;
