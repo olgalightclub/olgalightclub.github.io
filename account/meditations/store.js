@@ -9,9 +9,9 @@ const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonK
 const root = document.getElementById("olgalight-store");
 const TYPE = root.dataset.type || "meditation";
 const ACCOUNT = "/account/";
-// Enable each provider independently only after its checkout → confirmed access acceptance.
+// Tribute transport and synthetic fulfillment are verified; first live order requires follow-up.
 // This is a presentation gate, not a replacement for server-side payment validation.
-const FIRST_PRACTICE_CHANNELS = Object.freeze({ stripe: true, tribute: false });
+const FIRST_PRACTICE_CHANNELS = Object.freeze({ stripe: true, tribute: true });
 
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -73,7 +73,7 @@ function actions(p, owned) {
   const first = p.id === FIRST_PRACTICE;
   const enabled = (provider) => !first || FIRST_PRACTICE_CHANNELS[provider] === true;
   const stripeAvailable = enabled("stripe") && (first ? p.stripe_price_id === null && p.price_usd_cents === 1500 : !!p.stripe_price_id && p.price_usd_cents != null);
-  const tributeAvailable = enabled("tribute") && p.tribute_url && p.price_rub != null;
+  const tributeAvailable = enabled("tribute") && (first ? p.tribute_url === "https://web.tribute.tg/p/OGF" && p.price_rub === 1500 : p.tribute_url && p.price_rub != null);
   if (stripeAvailable) {
     const status = h("div", { role: "status" });
     const b = h("button", { class: "btn", onclick: async () => {
@@ -117,7 +117,8 @@ function actions(p, owned) {
   }
   if (first && (stripeAvailable || tributeAvailable)) {
     const panelId = `payment-options-${p.slug}`;
-    const panel = h("div", { id: panelId, hidden: true }, h("p", { class: "muted" }, "Выберите валюту оплаты"), row);
+    const panel = h("div", { id: panelId, hidden: true }, h("p", { class: "muted" }, "Выберите валюту оплаты"), row,
+      tributeAvailable ? h("p", { class: "muted" }, "Для оплаты в рублях выберите Email в Tribute. После оплаты войдите в ", h("a", { href: `${ACCOUNT}?product=${encodeURIComponent(p.slug)}` }, "личный кабинет"), " с тем же email.") : null);
     const buy = h("button", { type: "button", class: "btn", "aria-expanded": "false", "aria-controls": panelId, onclick: () => {
       panel.hidden = !panel.hidden;
       buy.setAttribute("aria-expanded", String(!panel.hidden));
