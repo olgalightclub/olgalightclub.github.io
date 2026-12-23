@@ -128,3 +128,5 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .newsletter-close { float: right; margin: 0 0 12px 18px; font-size: 14px; }
 .newsletter-trap { position: absolute; left: -5000px; }
 .hint { line-height: 1.5; }
+
+.signup-consent{display:flex;align-items:flex-start;gap:12px;line-height:1.5;margin:16px 0;font-size:14px}.signup-consent input{width:20px;height:20px;flex:none;margin:2px 0;accent-color:#0b8c87}.sub-nav button.link{cursor:pointer}
