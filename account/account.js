@@ -63,62 +63,84 @@ function savePendingLogin(p) { try { localStorage.setItem(LOGIN_KEY, JSON.string
 function clearPendingLogin() { try { localStorage.removeItem(LOGIN_KEY); } catch {} }
 function displayNames(user, profile) {
   const meta = user.user_metadata ?? {};
-  return { first: meta.first_name || profile?.name?.split(" ")[0] || "", last: meta.last_name || "" };
+  return { first: meta.first_name || profile?.name?.split(" ")[0] || "", last: meta.last_name || profile?.name?.split(" ").slice(1).join(" ") || "" };
 }
 
-function loginView(message = params.get("get") ? "Войдите, и подарок сразу появится в вашем кабинете." : params.get("paid") === "1" ? "Войдите с email, который указали при оплате, чтобы проверить покупку." : null) {
+function loginView(message = params.get("club") === "join" ? "Войди, чтобы присоединиться к Light Star Club." : null, mode = "signin") {
   const email = h("input", { type: "email", id: "email", autocomplete: "email", required: true, placeholder: "you@example.com" });
-  const first = h("input", { type: "text", id: "first-name", autocomplete: "given-name", required: true, maxlength: "80" });
-  const last = h("input", { type: "text", id: "last-name", autocomplete: "family-name", required: true, maxlength: "80" });
+  const password = h("input", { type: "password", id: "password", autocomplete: mode === "signup" ? "new-password" : "current-password", required: mode !== "code", minlength: "8" });
   const status = h("div", { role: "status" });
-  const sendBtn = h("button", { class: "btn", type: "submit" }, "Получить код");
-  const form = h("form", {
-    onsubmit: async (e) => {
-      e.preventDefault();
-      if (sendBtn.disabled) return;
-      const addr = email.value.trim().toLowerCase();
-      const names = { firstName: first.value.trim(), lastName: last.value.trim() };
-      if (!names.firstName || !names.lastName) {
-        status.replaceChildren(notice("Укажите имя и фамилию.", true)); return;
-      }
-      sendBtn.disabled = true;
-      try {
-        const { error } = await sb.auth.signInWithOtp({
-          email: addr, options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}/account/`,
-            data: { first_name: names.firstName, last_name: names.lastName } },
-        });
-        if (error) {
-          status.replaceChildren(notice(error.code === "over_email_send_rate_limit"
-            ? "Подождите минуту перед повторной отправкой."
-            : "Не получилось отправить письмо. Попробуйте через минуту.", true));
-          if (error.code === "over_email_send_rate_limit") status.append(h("button", {
-            type: "button", class: "link", onclick: () => {
-              savePendingLogin({ email: addr, ...names, sentAt: Date.now() });
-              codeStep(addr);
-            }
-          }, "Ввести уже полученный код"));
-          return;
-        }
-        savePendingLogin({ email: addr, ...names, sentAt: Date.now() });
+  const btn = h("button", { class: "btn", type: "submit" }, mode === "signup" ? "Создать кабинет" : mode === "code" ? "Получить код" : "Войти");
+  const first = mode === "signup" ? h("input", { type: "text", id: "first-name", autocomplete: "given-name", required: true, maxlength: "80" }) : null;
+  const last = mode === "signup" ? h("input", { type: "text", id: "last-name", autocomplete: "family-name", required: true, maxlength: "80" }) : null;
+  const consent = mode === "signup" ? h("input", { type: "checkbox", id: "newsletter-consent", required: true }) : null;
+  const form = h("form", { onsubmit: async e => {
+    e.preventDefault();
+    if (btn.disabled) return;
+    btn.disabled = true;
+    const addr = email.value.trim().toLowerCase();
+    try {
+      if (mode === "signin") {
+        const { error } = await sb.auth.signInWithPassword({ email: addr, password: password.value });
+        if (error) throw error;
+        await route();
+      } else if (mode === "code") {
+        const { error } = await sb.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/account/?club=join` } });
+        if (error) throw error;
+        savePendingLogin({ email: addr, sentAt: Date.now() });
         codeStep(addr);
-      } catch {
-        status.replaceChildren(notice("Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.", true));
-      } finally { sendBtn.disabled = false; }
-    },
-  },
-    h("label", { for: "first-name" }, "Имя"), first,
-    h("label", { for: "last-name" }, "Фамилия"), last,
+      } else {
+        if (!consent.checked) { status.replaceChildren(notice("Подтверди согласие на письма, чтобы создать кабинет.", true)); return; }
+        const { data, error } = await sb.auth.signUp({ email: addr, password: password.value, options: {
+          emailRedirectTo: `${location.origin}/account/?club=join`,
+          data: { first_name: first.value.trim(), last_name: last.value.trim(), newsletter_opt_in: true }
+        } });
+        if (error) throw error;
+        if (data.session) await route();
+        else status.replaceChildren(notice("Проверь письмо и подтверди email. После перехода по ссылке откроется кабинет."));
+      }
+    } catch (error) {
+      status.replaceChildren(notice(mode === "signin" ? "Не удалось войти. Проверь email и пароль или восстанови пароль." :
+        mode === "code" ? "Не удалось отправить код. Проверь адрес и попробуй позже." :
+        "Не удалось создать кабинет. Если аккаунт уже есть, выбери вход или восстановление пароля.", true));
+    } finally { btn.disabled = false; }
+  } },
+    ...(mode === "signup" ? [h("label", { for: "first-name" }, "Имя"), first, h("label", { for: "last-name" }, "Фамилия"), last] : []),
     h("label", { for: "email" }, "Email"), email,
-    h("div", { class: "row" }, sendBtn),
-  );
-  const tgBox = CONFIG.telegramEnabled ? h("div", { id: "tg-login" }) : null;
-  render(
-    h("h1", {}, "Вход в личный кабинет"),
-    message ? notice(message) : null,
-    h("div", { class: "card login-card" }, form, status),
-    tgBox ? h("div", { class: "card" }, tgBox) : null,
-  );
-  if (tgBox) mountTelegramWidget(tgBox, "login");
+    ...(mode === "code" ? [] : [h("label", { for: "password" }, "Пароль (не меньше 8 символов)"), password]),
+    ...(mode === "signup" ? [h("label", { class: "signup-consent", for: "newsletter-consent" }, consent, "Согласна получать письма Olga Light о практиках, встречах и материалах. Отписаться можно в любом письме."), h("p", { class: "muted" }, h("a", { href: "/privacy/" }, "Как используются данные"))] : []),
+    h("div", { class: "row" }, btn));
+  const modes = h("p", { class: "sub-nav" },
+    mode !== "signin" ? h("button", { type: "button", class: "link", onclick: () => loginView(message, "signin") }, "Уже есть кабинет? Войти") : null,
+    mode === "signin" ? h("button", { type: "button", class: "link", onclick: () => loginView(message, "signup") }, "Создать кабинет") : null,
+    mode === "signin" ? [" · ", h("button", { type: "button", class: "link", onclick: () => loginView(message, "code") }, "Войти по коду"), " · ",
+      h("button", { type: "button", class: "link", onclick: () => resetPasswordView() }, "Забыл пароль")] : null);
+  render(h("h1", {}, mode === "signup" ? "Создать личный кабинет" : "Вход в личный кабинет"),
+    message ? notice(message) : null, h("div", { class: "card login-card" }, form, status), modes);
+}
+function resetPasswordView() {
+  const email = h("input", { type: "email", autocomplete: "email", required: true, placeholder: "you@example.com" });
+  const status = h("div", { role: "status" });
+  const btn = h("button", { class: "btn", type: "submit" }, "Отправить ссылку");
+  render(h("h1", {}, "Восстановить пароль"), h("div", { class: "card login-card" },
+    h("form", { onsubmit: async e => { e.preventDefault(); btn.disabled = true;
+      const { error } = await sb.auth.resetPasswordForEmail(email.value.trim().toLowerCase(), { redirectTo: `${location.origin}/account/?reset=1` });
+      status.replaceChildren(notice(error ? "Не удалось отправить письмо. Попробуй позже." : "Если этот email зарегистрирован, письмо со ссылкой уже отправлено.", Boolean(error))); btn.disabled = false;
+    } }, h("label", {}, "Email"), email, h("div", { class: "row" }, btn)), status),
+    h("button", { type: "button", class: "link", onclick: () => loginView() }, "Вернуться ко входу"));
+}
+function passwordView() {
+  const pass = h("input", { type: "password", autocomplete: "new-password", minlength: "8", required: true });
+  const repeat = h("input", { type: "password", autocomplete: "new-password", minlength: "8", required: true });
+  const status = h("div", { role: "status" });
+  const btn = h("button", { class: "btn", type: "submit" }, "Сохранить пароль");
+  render(h("h1", {}, "Пароль для входа"), h("p", {}, "После сохранения ты сможешь входить по email и паролю в любом браузере."),
+    h("div", { class: "card login-card" }, h("form", { onsubmit: async e => {
+      e.preventDefault(); if (pass.value !== repeat.value) { status.replaceChildren(notice("Пароли не совпадают.", true)); return; }
+      btn.disabled = true; const { error } = await sb.auth.updateUser({ password: pass.value });
+      if (error) { status.replaceChildren(notice("Не удалось сохранить пароль. Попробуй ещё раз.", true)); btn.disabled = false; return; }
+      history.replaceState(null, "", "/account/"); await route();
+    } }, h("label", {}, "Новый пароль"), pass, h("label", {}, "Повтори пароль"), repeat, h("div", { class: "row" }, btn)), status));
 }
 
 function codeStep(addr) {
@@ -142,7 +164,7 @@ function codeStep(addr) {
       },
     }, h("label", { for: "code" }, "Код из письма"), code, h("div", { class: "row" }, btn,
       h("button", { type: "button", class: "link", onclick: () => { clearPendingLogin(); loginView(); } }, "Другой email или новый код"))), status),
-    h("p", { class: "muted" }, "Письма нет? Проверьте «Спам» и «Промоакции»."),
+    h("p", { class: "muted" }, "Письма нет? Проверь «Спам» и «Промоакции». Можно также перейти по ссылке в письме: она откроет вход в том браузере."),
   );
   code.addEventListener("input", () => { code.value = code.value.replace(/\s/g, ""); });
   code.focus();
@@ -191,7 +213,7 @@ function newsletterCard(user, profile) {
   const details = h("details", {}, h("summary", {}, "Подписаться на обновления"), form);
   const box = h("aside", { class: "card newsletter-card", "aria-label": "Обновления Olga Light" },
     h("h2", {}, "Чтобы нам не теряться"), h("p", {}, "Подпишись на обновления. Буду рассказывать о новых практиках и встречах."), details);
-  if (!dismissed) {
+  if (!dismissed && !profile?.newsletter_opt_in_at) {
     box.classList.add("newsletter-prompt");
     const close = h("button", { type: "button", class: "link newsletter-close", "aria-label": "Закрыть приглашение", onclick: () => {
       try { localStorage.setItem(key, "dismissed"); } catch {}
@@ -199,7 +221,7 @@ function newsletterCard(user, profile) {
     } }, "Позже");
     box.prepend(close);
   }
-  return box;
+  return profile?.newsletter_opt_in_at ? null : box;
 }
 
 // Telegram Login Widget. mode: "login" (вход) или "link" (привязка к текущему аккаунту).
@@ -278,7 +300,7 @@ async function takePendingFree() {
 async function libraryView(user, revision) {
   const [mine, { data: profile }, { data: codes }] = await Promise.all([
     loadMine(user.id),
-    sb.from("profiles").select("name, telegram_user_id, role").eq("id", user.id).single(),
+    sb.from("profiles").select("name, telegram_user_id, role, newsletter_opt_in_at").eq("id", user.id).single(),
     sb.from("my_codes").select("code").eq("user_id", user.id).order("created_at"),
   ]);
   if (revision !== routeRevision) return;
@@ -332,7 +354,7 @@ async function libraryView(user, revision) {
         h("a", { class: "btn", href: "/account/club/" }, "Открыть клуб"))),
     newsletterCard(user, profile),
     h("p", { class: "sub-nav" },
-      h("a", { href: "?view=history" }, "История покупок"), " · ", h("a", { href: "?view=profile" }, "Мой профиль"),
+      h("a", { href: "?view=history" }, "История покупок"), " · ", h("a", { href: "?view=profile" }, "Мой профиль"), " · ", h("a", { href: "?view=password" }, "Пароль"),
       profile?.role === "admin" ? [" · ", h("a", { href: "admin/" }, "Админ-панель")] : null),
   );
 
@@ -528,6 +550,8 @@ async function route() {
     render(notice("Не удалось загрузить профиль. Обновите страницу.", true)); return;
   }
   if (revision !== routeRevision) return;
+  if (params.get("reset") === "1" || params.get("view") === "password") { passwordView(); return; }
+  if (params.get("club") === "join") { location.replace("/account/club/"); return; }
   let slug = params.get("product");
   if (claimedFor !== session.user.id) {
     claimedFor = session.user.id;
