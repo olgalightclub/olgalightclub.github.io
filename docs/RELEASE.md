@@ -168,3 +168,9 @@ A single published practice fills its section; at 761px and wider the existing c
 
 ## 21 December — first-practice RUB option
 Owner approved enabling Tribute without a real test charge after provider-signed transport and atomic synthetic purchase/refund/verified-email claim acceptance. The storefront only enables the exact first-practice OGF URL at 1500 RUB and directs buyers to choose Email and return to the same-email cabinet. Actual purchase-event delivery and first customer access remain unverified until a genuine customer purchase; monitor and investigate any missing access against confirmed payment. No Stripe, audio or backend changes. Rollback: revert this PR to disable RUB.
+
+
+## 22 December 2026: meditative practices announcement
+Added a third announcement card on Russian and English homepages linking directly to /library/, with the existing practice illustration, a dedicated slide selector and a scoped lavender background. Copy reflects the current catalog of three open practices and three paid previews. Existing event cards, routes, scripts, payments, consent and the two-second slideshow interval are unchanged. Updated the announcements-tab summary to include practices.
+Validation: exact change allowlist and catalog/asset checks passed. Local Chromium smoke test could not launch in this execution environment; production browser verification follows deployment. No purchase or subscription submitted.
+Rollback: revert this PR; base 7a1828f4b1489b6b56bbe82398e1e2d3faa4e09b.
