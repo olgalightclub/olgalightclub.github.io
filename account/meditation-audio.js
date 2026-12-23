@@ -1,12 +1,21 @@
-// Only this approved product uses the R2 Worker. Other assets keep their existing route.
+// Approved products use the shared R2 Worker. Other assets keep their existing route.
 export const FIRST_PRACTICE = "780d65b7-23c0-4a03-ac6e-0b6153000d2c";
 export const AUDIO_ORIGIN = "https://olga-med-audio.ol-de2.workers.dev";
 const SLUG = "proshchenie-i-prinyatie-roditeley";
+const PROTECTED_PRODUCTS = Object.freeze({
+  [FIRST_PRACTICE]: SLUG,
+  "cd78bca8-b8c7-4a90-bcec-4ef385265cfb": "tochka-razvorota",
+  "85c22234-4ed5-4c0e-874a-1dba1ad2e867": "volshebnoe-zerkalo",
+});
+export const protectedSlug = (id) => Object.hasOwn(PROTECTED_PRODUCTS, id) ? PROTECTED_PRODUCTS[id] : null;
+export const protectedProduct = (slug) => Object.keys(PROTECTED_PRODUCTS).find(id => PROTECTED_PRODUCTS[id] === slug) ?? null;
 export const previewUrl = (id) => id === FIRST_PRACTICE ? `${AUDIO_ORIGIN}/preview/${SLUG}` : null;
 
 // The native audio element receives only a short-lived media ticket, never a Supabase JWT.
 // Returns a disposer so logout/navigation cannot leave an entitled recording playing.
-export function ticketAudio(audio, { getSession, onError, onReady = () => {} }) {
+export function ticketAudio(audio, { getSession, onError, onReady = () => {}, productId = FIRST_PRACTICE }) {
+  const slug = protectedSlug(productId);
+  if (!slug) throw new Error("unknown_protected_product");
   let disposed = false, pending = null, timer = null, renewAt = 0;
   let restore = null, requestedPosition = null;
   const controller = new AbortController();
@@ -32,7 +41,7 @@ export function ticketAudio(audio, { getSession, onError, onReady = () => {} }) 
     pending = (async () => {
       const session = await getSession();
       if (!session?.access_token) throw new Error("login_required");
-      const response = await fetch(`${AUDIO_ORIGIN}/ticket/${SLUG}`, {
+      const response = await fetch(`${AUDIO_ORIGIN}/ticket/${slug}`, {
         method: "GET", headers: { Authorization: `Bearer ${session.access_token}` },
         cache: "no-store", credentials: "omit", signal: controller.signal,
       });
