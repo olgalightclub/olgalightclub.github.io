@@ -6,3 +6,5 @@
 #items .article-view{grid-column:1/-1}.article-view .ghost{margin-bottom:22px}.article-view h2{max-width:70ch}
 
 .card-image{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:11px;margin-bottom:16px}.article-image{display:block;width:min(100%,700px);height:auto;border-radius:12px;margin:6px 0 22px}
+
+.signup-consent{display:flex;align-items:flex-start;gap:10px;margin:20px 0;font-size:14px}.signup-consent input{width:20px;height:20px;flex:none;margin:2px 0;accent-color:#0b8c87}#course-lessons{margin-top:30px}.lesson{margin:12px 0;white-space:pre-line}.lesson .ghost{display:inline-block;margin:8px 8px 0 0;text-decoration:none}
