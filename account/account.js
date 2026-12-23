@@ -116,7 +116,7 @@ function loginView(message = params.get("club") === "join" ? "Войди, что
     mode === "signin" ? [" · ", h("button", { type: "button", class: "link", onclick: () => loginView(message, "code") }, "Войти по коду"), " · ",
       h("button", { type: "button", class: "link", onclick: () => resetPasswordView() }, "Забыл пароль")] : null);
   render(h("h1", {}, mode === "signup" ? "Создать личный кабинет" : "Вход в личный кабинет"),
-    message ? notice(message) : null, h("div", { class: "card login-card" }, form, status), modes);
+    message ? notice(mode === "signup" && params.get("club") === "join" ? "Создай кабинет, чтобы присоединиться к Light Star Club." : message) : null, h("div", { class: "card login-card" }, form, status), modes);
 }
 function resetPasswordView() {
   const email = h("input", { type: "email", autocomplete: "email", required: true, placeholder: "you@example.com" });
