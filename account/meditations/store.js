@@ -1,7 +1,7 @@
 // Витрина для сайта: описание, фрагмент, покупка. Полные версии здесь не отдаются:
 // фрагменты лежат в публичном хранилище, полные открываются только в кабинете после покупки.
 import { CONFIG } from "/account/config.js";
-import { FIRST_PRACTICE, previewUrl } from "../meditation-audio.js";
+import { FIRST_PRACTICE, previewUrl, protectedSlug } from "../meditation-audio.js";
 
 const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -71,6 +71,7 @@ function actions(p, owned) {
     return row;
   }
   const first = p.id === FIRST_PRACTICE;
+  const shared = Boolean(protectedSlug(p.id));
   const enabled = (provider) => !first || FIRST_PRACTICE_CHANNELS[provider] === true;
   const stripeAvailable = enabled("stripe") && (first ? p.stripe_price_id === null && p.price_usd_cents === 1500 : !!p.stripe_price_id && p.price_usd_cents != null);
   const tributeAvailable = enabled("tribute") && (first ? p.tribute_url === "https://web.tribute.tg/p/OGF" && p.price_rub === 1500 : p.tribute_url && p.price_rub != null);
@@ -83,15 +84,15 @@ function actions(p, owned) {
       try {
         // First-practice fulfillment is isolated from the legacy checkout route.
         // The dedicated backend also gates sales.
-        const { data, error } = await sb.functions.invoke(first ? "stripe-parents-live" : "create-checkout", { body: { slug: p.slug, back: location.pathname } });
+        const { data, error } = await sb.functions.invoke(shared ? "stripe-parents-live" : "create-checkout", { body: { slug: p.slug, back: location.pathname } });
         if (error) {
           let code;
           try { code = (await error.context.json()).error; } catch { /* no response body */ }
-          if (first && code === "already_owned") { location.href = `${ACCOUNT}?product=${encodeURIComponent(p.slug)}`; return; }
+          if (shared && code === "already_owned") { location.href = `${ACCOUNT}?product=${encodeURIComponent(p.slug)}`; return; }
           throw new Error("checkout_unavailable");
         }
         if (data?.url) {
-          if (first) {
+          if (shared) {
             const u = new URL(data.url);
             if (u.origin !== "https://checkout.stripe.com" || u.username || u.password) throw new Error("invalid_checkout_url");
           }
@@ -102,20 +103,20 @@ function actions(p, owned) {
         b.disabled = false;
         status.replaceChildren(h("div", { class: "notice error" }, "Оплата сейчас недоступна, попробуйте позже."));
       }
-    } }, first ? `Оплатить ${usd(p.price_usd_cents)}` : `Купить ${usd(p.price_usd_cents)}`);
+    } }, shared ? `Оплатить ${usd(p.price_usd_cents)}` : `Купить ${usd(p.price_usd_cents)}`);
     row.append(b, status);
   }
-  if (first && !stripeAvailable && tributeAvailable && p.price_usd_cents != null) {
+  if (shared && !stripeAvailable && tributeAvailable && p.price_usd_cents != null) {
     row.append(h("button", { class: "btn secondary", type: "button", disabled: true }, `${usd(p.price_usd_cents)} — пока недоступно`));
   }
   if (tributeAvailable) {
     row.append(h("a", { class: "btn secondary", href: p.tribute_url, target: "_blank", rel: "noopener" },
       first ? `Оплатить ${p.price_rub.toLocaleString("ru-RU")} ₽` : `${p.price_rub.toLocaleString("ru-RU")} ₽ через Telegram`));
   }
-  if (first && stripeAvailable && !tributeAvailable && p.price_rub != null) {
+  if (shared && stripeAvailable && !tributeAvailable && p.price_rub != null) {
     row.append(h("button", { class: "btn secondary", type: "button", disabled: true }, `${p.price_rub.toLocaleString("ru-RU")} ₽ — пока недоступно`));
   }
-  if (first && (stripeAvailable || tributeAvailable)) {
+  if (shared && (stripeAvailable || tributeAvailable)) {
     const panelId = `payment-options-${p.slug}`;
     const panel = h("div", { id: panelId, hidden: true }, h("p", { class: "muted" }, "Выберите валюту оплаты"), row,
       tributeAvailable ? h("p", { class: "muted" }, "Для оплаты в рублях выберите Email в Tribute. После оплаты войдите в ", h("a", { href: `${ACCOUNT}?product=${encodeURIComponent(p.slug)}` }, "личный кабинет"), " с тем же email.") : null);
