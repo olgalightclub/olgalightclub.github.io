@@ -1,6 +1,6 @@
 // Личный кабинет Olga Light. Без сборки: обычный модуль + supabase-js (vendor).
 import { CONFIG } from "./config.js";
-import { FIRST_PRACTICE, ticketAudio } from "./meditation-audio.js";
+import { FIRST_PRACTICE, ticketAudio, protectedSlug, protectedProduct } from "./meditation-audio.js";
 import { FIRST_PRACTICE_SLUG, watchEntitlement } from "./payment-status.js";
 const mediaDisposers = new Set();
 let stopPaymentWatch = null;
@@ -307,8 +307,9 @@ async function libraryView(user, revision) {
   // current user's server-returned entitlements, never from a query parameter.
   const paidProduct = params.get("paid_product");
   const paymentReturn = params.get("paid") === "1";
-  const firstPracticeReturn = paymentReturn && paidProduct === FIRST_PRACTICE_SLUG;
-  const ownsFirstPractice = (products) => products.some((p) => p.id === FIRST_PRACTICE && p.slug === FIRST_PRACTICE_SLUG);
+  const returnedProduct = protectedProduct(paidProduct);
+  const firstPracticeReturn = paymentReturn && Boolean(returnedProduct);
+  const ownsFirstPractice = (products) => products.some((p) => p.id === returnedProduct && p.slug === paidProduct);
   const practiceAvailable = firstPracticeReturn && ownsFirstPractice(mine);
   const paymentMessage = h("p", {}, practiceAvailable
     ? "Доступ открыт. Практика уже в разделе «Мои медитации»."
@@ -429,7 +430,7 @@ async function productView(user, slug, revision) {
     return;
   }
   const assets = (p.product_assets ?? []).filter((a) => !a.is_preview).sort((a, b) => a.sort - b.sort);
-  if (p.id === FIRST_PRACTICE && !assets.some((a) => a.kind === "audio")) {
+  if (protectedSlug(p.id) && !assets.some((a) => a.kind === "audio")) {
     assets.push({ kind: "audio", title: "Полная практика" });
   }
   render(
@@ -449,10 +450,11 @@ function track(asset, productId, userId) {
   const wrap = h("div", { class: "track" }, h("b", {}, asset.title));
   if (asset.kind === "audio") {
     const audio = h("audio", { controls: true, preload: "none", controlslist: "nodownload", oncontextmenu: (e) => e.preventDefault() });
-    if (productId === FIRST_PRACTICE) {
+    if (protectedSlug(productId)) {
       const status = h("div", { role: "status" });
       const retry = h("button", { type: "button", class: "link", hidden: true }, "Повторить");
       const player = ticketAudio(audio, {
+        productId,
         getSession: async () => {
           const session = (await sb.auth.getSession()).data.session;
           return session?.user.id === userId ? session : null;
