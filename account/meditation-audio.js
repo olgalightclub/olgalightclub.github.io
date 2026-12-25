@@ -9,6 +9,17 @@ const PROTECTED_PRODUCTS = Object.freeze({
   "267257b7-d6cd-48eb-a568-258e34fcc816": "course-sila-1-osoznavanie-tela",
   "016e58a4-f37c-4c61-96ef-513bbd28535c": "course-sila-5-vnutrenniy-rebenok",
   "7356fabe-e899-4059-8dbf-1757b19966b7": "course-sila-7-blagodarnost",
+  "57eaedf7-18a3-47ac-8648-e05aadb71988": "sila-02-vosstanovlenie",
+  "d043688a-095b-4888-aa93-075ee58e667c": "sila-03-vozvrat-energii",
+  "c0f85936-9c91-4066-8790-d9236491f6b1": "sila-04-osvobozhdenie-ot-strahov",
+  "c44c2163-8970-4398-b2f0-28d3f16892f8": "sila-06-sila-ulybki",
+  "0ec8453d-f960-4d45-8906-777144620068": "sila-08-rabota-s-obidoy",
+  "948ec23f-1bf9-4d01-bc00-7fd33006b5db": "sila-09-rolevye-programmy",
+  "b8c8d633-afad-4135-a141-4a327c76c8d7": "sila-10-proshchenie",
+  "ff361ff6-7517-428f-8819-20790b3a9d31": "sila-12-derevo",
+  "0f30046b-dcdc-4ab8-8274-9635a9903ec1": "sila-13-lichnaya-sila",
+  "7371576f-6484-4395-bde3-8801fda0a915": "sila-14-pereprosmotr",
+  "5c52a9f4-6675-46b4-8c35-cd68202300e9": "sila-15-cel",
 });
 export const protectedSlug = (id) => Object.hasOwn(PROTECTED_PRODUCTS, id) ? PROTECTED_PRODUCTS[id] : null;
 export const protectedProduct = (slug) => Object.keys(PROTECTED_PRODUCTS).find(id => PROTECTED_PRODUCTS[id] === slug) ?? null;
