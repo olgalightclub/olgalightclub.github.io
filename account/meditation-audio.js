@@ -6,10 +6,14 @@ const PROTECTED_PRODUCTS = Object.freeze({
   [FIRST_PRACTICE]: SLUG,
   "cd78bca8-b8c7-4a90-bcec-4ef385265cfb": "tochka-razvorota",
   "85c22234-4ed5-4c0e-874a-1dba1ad2e867": "volshebnoe-zerkalo",
+  "267257b7-d6cd-48eb-a568-258e34fcc816": "course-sila-1-osoznavanie-tela",
+  "016e58a4-f37c-4c61-96ef-513bbd28535c": "course-sila-5-vnutrenniy-rebenok",
+  "7356fabe-e899-4059-8dbf-1757b19966b7": "course-sila-7-blagodarnost",
 });
 export const protectedSlug = (id) => Object.hasOwn(PROTECTED_PRODUCTS, id) ? PROTECTED_PRODUCTS[id] : null;
 export const protectedProduct = (slug) => Object.keys(PROTECTED_PRODUCTS).find(id => PROTECTED_PRODUCTS[id] === slug) ?? null;
-export const previewUrl = (id) => id === FIRST_PRACTICE ? `${AUDIO_ORIGIN}/preview/${SLUG}` : null;
+const WORKER_PREVIEWS = new Set([FIRST_PRACTICE, "267257b7-d6cd-48eb-a568-258e34fcc816", "016e58a4-f37c-4c61-96ef-513bbd28535c", "7356fabe-e899-4059-8dbf-1757b19966b7"]);
+export const previewUrl = (id) => WORKER_PREVIEWS.has(id) ? `${AUDIO_ORIGIN}/preview/${protectedSlug(id)}` : null;
 
 // The native audio element receives only a short-lived media ticket, never a Supabase JWT.
 // Returns a disposer so logout/navigation cannot leave an entitled recording playing.

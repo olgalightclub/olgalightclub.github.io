@@ -1,7 +1,7 @@
 // Витрина для сайта: описание, фрагмент, покупка. Полные версии здесь не отдаются:
 // фрагменты лежат в публичном хранилище, полные открываются только в кабинете после покупки.
 import { CONFIG } from "/account/config.js";
-import { FIRST_PRACTICE, previewUrl, protectedSlug } from "../meditation-audio.js?v=20261222-shared1";
+import { FIRST_PRACTICE, previewUrl, protectedSlug } from "../meditation-audio.js?v=20261224-sila1";
 
 const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },

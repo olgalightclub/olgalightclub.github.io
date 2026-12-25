@@ -1,6 +1,6 @@
 // Личный кабинет Olga Light. Без сборки: обычный модуль + supabase-js (vendor).
 import { CONFIG } from "./config.js";
-import { FIRST_PRACTICE, ticketAudio, protectedSlug, protectedProduct } from "./meditation-audio.js?v=20261222-shared1";
+import { FIRST_PRACTICE, ticketAudio, protectedSlug, protectedProduct } from "./meditation-audio.js?v=20261224-sila1";
 import { FIRST_PRACTICE_SLUG, watchEntitlement } from "./payment-status.js";
 const mediaDisposers = new Set();
 let stopPaymentWatch = null;
