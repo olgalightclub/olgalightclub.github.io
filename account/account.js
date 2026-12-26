@@ -1,6 +1,6 @@
 // Личный кабинет Olga Light. Без сборки: обычный модуль + supabase-js (vendor).
 import { CONFIG } from "./config.js";
-import { FIRST_PRACTICE, ticketAudio, protectedSlug, protectedProduct } from "./meditation-audio.js?v=20261224-sila1";
+import { FIRST_PRACTICE, ticketAudio, protectedSlug, protectedProduct } from "./meditation-audio.js?v=20261225-sila-batch2";
 import { FIRST_PRACTICE_SLUG, watchEntitlement } from "./payment-status.js";
 const mediaDisposers = new Set();
 let stopPaymentWatch = null;
@@ -13,7 +13,23 @@ function stopMedia() {
 window.addEventListener("pagehide", () => { ++routeRevision; stopMedia(); });
 window.addEventListener("pageshow", (event) => { if (event.persisted) route(); });
 
+// Bound authentication requests so an interrupted connection cannot leave the form waiting forever.
+// Preserve every request header and the caller's cancellation signal.
+async function authFetch(input, init = {}) {
+  const url = typeof input === "string" ? input : input.url;
+  if (!url.startsWith(`${CONFIG.supabaseUrl}/auth/v1/`)) return fetch(input, init);
+  const controller = new AbortController();
+  const upstream = init.signal || (typeof input === "object" ? input.signal : null);
+  const cancel = () => controller.abort();
+  if (upstream?.aborted) cancel();
+  else upstream?.addEventListener("abort", cancel, { once: true });
+  const timer = setTimeout(cancel, 20000);
+  try { return await fetch(input, { ...init, signal: controller.signal }); }
+  finally { clearTimeout(timer); upstream?.removeEventListener("abort", cancel); }
+}
+
 const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
+  global: { fetch: authFetch },
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 const app = document.getElementById("app");
@@ -66,10 +82,33 @@ function displayNames(user, profile) {
   return { first: meta.first_name || profile?.name?.split(" ")[0] || "", last: meta.last_name || profile?.name?.split(" ").slice(1).join(" ") || "" };
 }
 
+function authErrorText(error, mode) {
+  const code = error?.code || "";
+  if (code === "email_not_confirmed") return "Сначала подтверди email по ссылке в письме. Проверь также папку «Спам».";
+  if (code === "weak_password") return "Выбери более надёжный пароль, не меньше 8 символов.";
+  if (["email_address_invalid", "validation_failed"].includes(code)) return "Проверь email и заполненные поля.";
+  if (["over_email_send_rate_limit", "over_request_rate_limit"].includes(code) || error?.status === 429) return "Слишком много попыток. Подожди несколько минут и попробуй ещё раз.";
+  if (code === "signup_disabled") return "Регистрация временно недоступна. Напиши на ol@olgalightclub.com, мы поможем.";
+  if (error?.name === "AuthRetryableFetchError" || error?.name === "AbortError" || error instanceof TypeError) return "Не удалось получить ответ сервера. Проверь соединение. Если страница открыта внутри Telegram или другой программы, открой её в обычном браузере и попробуй снова. Проверь почту перед повторной регистрацией.";
+  return mode === "signin" ? "Не удалось войти. Проверь email и пароль или восстанови пароль." : mode === "code" ? "Не удалось отправить код. Проверь адрес и попробуй позже." : "Не удалось создать кабинет. Если аккаунт уже есть, выбери «Войти» или восстанови пароль. Если нет, напиши на ol@olgalightclub.com.";
+}
+
+function confirmationView(addr) {
+  render(h("h1", {}, "Подтверди email"), h("div", { class: "card login-card" },
+    h("p", {}, "Запрос принят. Теперь открой письмо для ", h("b", {}, addr), " и нажми ссылку подтверждения."),
+    h("p", {}, "Если письма нет, проверь папку «Спам». Доставка может занять несколько минут."),
+    h("p", {}, "После подтверждения вернись на сайт и войди с email и паролем. Если кабинет на этот адрес уже создан, можно сразу перейти ко входу."),
+    h("div", { class: "row" }, h("button", { class: "btn", type: "button", onclick: () => loginView(null, "signin") }, "Перейти ко входу")),
+    h("p", { class: "muted" }, "Нужна помощь? ", h("a", { href: `mailto:${CONFIG.contactEmail}` }, CONFIG.contactEmail))));
+  app.querySelector("h1").setAttribute("tabindex", "-1");
+  app.querySelector("h1").focus();
+  app.scrollIntoView?.({ block: "start" });
+}
+
 function loginView(message = params.get("club") === "join" ? "Войди, чтобы присоединиться к Light Star Club." : null, mode = "signin") {
   const email = h("input", { type: "email", id: "email", autocomplete: "email", required: true, placeholder: "you@example.com" });
   const password = h("input", { type: "password", id: "password", autocomplete: mode === "signup" ? "new-password" : "current-password", required: mode !== "code", minlength: "8" });
-  const status = h("div", { role: "status" });
+  const status = h("div", { role: "status", "aria-live": "polite", tabindex: "-1" });
   const btn = h("button", { class: "btn", type: "submit" }, mode === "signup" ? "Создать кабинет" : mode === "code" ? "Получить код" : "Войти");
   const first = mode === "signup" ? h("input", { type: "text", id: "first-name", autocomplete: "given-name", required: true, maxlength: "80" }) : null;
   const last = mode === "signup" ? h("input", { type: "text", id: "last-name", autocomplete: "family-name", required: true, maxlength: "80" }) : null;
@@ -78,6 +117,9 @@ function loginView(message = params.get("club") === "join" ? "Войди, что
     e.preventDefault();
     if (btn.disabled) return;
     btn.disabled = true;
+    btn.textContent = mode === "signup" ? "Создаём кабинет…" : mode === "code" ? "Отправляем код…" : "Входим…";
+    form.setAttribute("aria-busy", "true");
+    status.replaceChildren(notice("Отправляем запрос. Пожалуйста, подожди."));
     const addr = email.value.trim().toLowerCase();
     try {
       if (mode === "signin") {
@@ -97,26 +139,30 @@ function loginView(message = params.get("club") === "join" ? "Войди, что
         } });
         if (error) throw error;
         if (data.session) await route();
-        else status.replaceChildren(notice("Проверь письмо и подтверди email. После перехода по ссылке откроется кабинет."));
+        else { password.value = ""; confirmationView(addr); }
       }
     } catch (error) {
-      status.replaceChildren(notice(mode === "signin" ? "Не удалось войти. Проверь email и пароль или восстанови пароль." :
-        mode === "code" ? "Не удалось отправить код. Проверь адрес и попробуй позже." :
-        "Не удалось создать кабинет. Если аккаунт уже есть, выбери вход или восстановление пароля.", true));
-    } finally { btn.disabled = false; }
+      status.replaceChildren(notice(authErrorText(error, mode), true));
+      status.focus();
+      status.scrollIntoView?.({ block: "nearest" });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = mode === "signup" ? "Создать кабинет" : mode === "code" ? "Получить код" : "Войти";
+      form.removeAttribute("aria-busy");
+    }
   } },
     ...(mode === "signup" ? [h("label", { for: "first-name" }, "Имя"), first, h("label", { for: "last-name" }, "Фамилия"), last] : []),
     h("label", { for: "email" }, "Email"), email,
     ...(mode === "code" ? [] : [h("label", { for: "password" }, "Пароль (не меньше 8 символов)"), password]),
     ...(mode === "signup" ? [h("label", { class: "signup-consent", for: "newsletter-consent" }, consent, "Согласна получать письма Olga Light о практиках, встречах и материалах. Отписаться можно в любом письме."), h("p", { class: "muted" }, h("a", { href: "/privacy/" }, "Как используются данные"))] : []),
-    h("div", { class: "row" }, btn));
+    status, h("div", { class: "row" }, btn));
   const modes = h("p", { class: "sub-nav" },
     mode !== "signin" ? h("button", { type: "button", class: "link", onclick: () => loginView(message, "signin") }, "Уже есть кабинет? Войти") : null,
     mode === "signin" ? h("button", { type: "button", class: "link", onclick: () => loginView(message, "signup") }, "Создать кабинет") : null,
     mode === "signin" ? [" · ", h("button", { type: "button", class: "link", onclick: () => loginView(message, "code") }, "Войти по коду"), " · ",
       h("button", { type: "button", class: "link", onclick: () => resetPasswordView() }, "Забыл пароль")] : null);
   render(h("h1", {}, mode === "signup" ? "Создать личный кабинет" : "Вход в личный кабинет"),
-    message ? notice(mode === "signup" && params.get("club") === "join" ? "Создай кабинет, чтобы присоединиться к Light Star Club." : message) : null, h("div", { class: "card login-card" }, form, status), modes);
+    message ? notice(mode === "signup" && params.get("club") === "join" ? "Создай кабинет, чтобы присоединиться к Light Star Club." : message) : null, h("div", { class: "card login-card" }, form), modes);
 }
 function resetPasswordView() {
   const email = h("input", { type: "email", autocomplete: "email", required: true, placeholder: "you@example.com" });
@@ -584,3 +630,4 @@ sb.auth.onAuthStateChange((event, session) => {
 });
 rememberPendingFree();
 route();
+
