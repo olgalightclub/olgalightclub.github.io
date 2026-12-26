@@ -1,7 +1,7 @@
 // Витрина для сайта: описание, фрагмент, покупка. Полные версии здесь не отдаются:
 // фрагменты лежат в публичном хранилище, полные открываются только в кабинете после покупки.
 import { CONFIG } from "/account/config.js";
-import { FIRST_PRACTICE, previewUrl, protectedSlug } from "../meditation-audio.js?v=20261222-shared1";
+import { FIRST_PRACTICE, previewUrl, protectedSlug } from "../meditation-audio.js?v=20261226-sila-first-six";
 
 const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -12,6 +12,8 @@ const ACCOUNT = "/account/";
 // Tribute transport and synthetic fulfillment are verified; first live order requires follow-up.
 // This is a presentation gate, not a replacement for server-side payment validation.
 const FIRST_PRACTICE_CHANNELS = Object.freeze({ stripe: true, tribute: true });
+// Public SILA previews can be shown before the matching live checkout route is enabled.
+const SILA_USD_READY = new Set(["267257b7-d6cd-48eb-a568-258e34fcc816"]);
 
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -73,8 +75,8 @@ function actions(p, owned) {
   const first = p.id === FIRST_PRACTICE;
   const shared = Boolean(protectedSlug(p.id));
   const enabled = (provider) => !first || FIRST_PRACTICE_CHANNELS[provider] === true;
-  const stripeAvailable = enabled("stripe") && (first ? p.stripe_price_id === null && p.price_usd_cents === 1500 : !!p.stripe_price_id && p.price_usd_cents != null);
-  const tributeAvailable = enabled("tribute") && (first ? p.tribute_url === "https://web.tribute.tg/p/OGF" && p.price_rub === 1500 : p.tribute_url && p.price_rub != null);
+  const stripeAvailable = (p.series !== "Я обретаю СИЛУ" || SILA_USD_READY.has(p.id)) && enabled("stripe") && (first ? p.stripe_price_id === null && p.price_usd_cents === 1500 : !!p.stripe_price_id && p.price_usd_cents != null);
+  const tributeAvailable = enabled("tribute") && (first ? p.tribute_url === "https://web.tribute.tg/p/OGF" && p.price_rub === 1500 : p.tribute_url && p.price_rub != null && (p.series !== "Я обретаю СИЛУ" || Boolean(p.tribute_product_id)));
   if (stripeAvailable) {
     const status = h("div", { role: "status" });
     const b = h("button", { class: "btn", onclick: async () => {
@@ -126,13 +128,13 @@ function actions(p, owned) {
     } }, "Купить");
     return h("div", {}, h("div", { class: "row" }, buy), panel);
   }
-  if (!row.children.length) row.append(h("span", { class: "muted" }, "Скоро в продаже"));
+  if (!row.children.length) row.append(h("span", { class: "muted" }, p.price_usd_cents != null ? `${usd(p.price_usd_cents)} · Скоро в продаже` : "Скоро в продаже"));
   return row;
 }
 
 async function main() {
   const { data: products, error } = await sb.from("products")
-    .select("id, slug, title, subtitle, description, cover_url, type, is_free, price_usd_cents, price_rub, stripe_price_id, tribute_url, sort, series, product_assets(id, kind, is_preview, sort), product_bundle_items!product_bundle_items_bundle_id_fkey(sort, products!product_bundle_items_product_id_fkey(title))")
+    .select("id, slug, title, subtitle, description, cover_url, type, is_free, price_usd_cents, price_rub, stripe_price_id, tribute_url, tribute_product_id, sort, series, product_assets(id, kind, is_preview, sort), product_bundle_items!product_bundle_items_bundle_id_fkey(sort, products!product_bundle_items_product_id_fkey(title))")
     .eq("status", "published").in("type", [TYPE, "bundle"]).order("sort");
   if (error) { root.replaceChildren(h("div", { class: "notice error" }, "Не удалось загрузить медитации. Обновите страницу.")); return; }
 
