@@ -13,7 +13,7 @@ const ACCOUNT = "/account/";
 // This is a presentation gate, not a replacement for server-side payment validation.
 const FIRST_PRACTICE_CHANNELS = Object.freeze({ stripe: true, tribute: true });
 // Public SILA previews can be shown before the matching live checkout route is enabled.
-const SILA_USD_READY = new Set(["267257b7-d6cd-48eb-a568-258e34fcc816"]);
+const SILA_USD_READY = new Set(["267257b7-d6cd-48eb-a568-258e34fcc816","57eaedf7-18a3-47ac-8648-e05aadb71988","d043688a-095b-4888-aa93-075ee58e667c","c0f85936-9c91-4066-8790-d9236491f6b1","016e58a4-f37c-4c61-96ef-513bbd28535c","c44c2163-8970-4398-b2f0-28d3f16892f8"]);
 
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
