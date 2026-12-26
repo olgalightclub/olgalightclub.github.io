@@ -15,6 +15,9 @@ const FIRST_PRACTICE_CHANNELS = Object.freeze({ stripe: true, tribute: true });
 // Public SILA previews can be shown before the matching live checkout route is enabled.
 const SILA_USD_READY = new Set(["267257b7-d6cd-48eb-a568-258e34fcc816","57eaedf7-18a3-47ac-8648-e05aadb71988","d043688a-095b-4888-aa93-075ee58e667c","c0f85936-9c91-4066-8790-d9236491f6b1","016e58a4-f37c-4c61-96ef-513bbd28535c","c44c2163-8970-4398-b2f0-28d3f16892f8"]);
 
+// Same-origin versions of the six verified public covers already present in main.
+const SILA_LOCAL_COVERS = new Map([["https://raw.githubusercontent.com/olgalightclub/olgalightclub.github.io/6903abab12d338deb433b1da6617ec2ac78702eb/assets/meditations/sila/01-osoznavanie-tela.webp","/assets/meditations/sila/01-osoznavanie-tela.webp"],["https://raw.githubusercontent.com/olgalightclub/olgalightclub.github.io/6903abab12d338deb433b1da6617ec2ac78702eb/assets/meditations/sila/02-vosstanovlenie.webp","/assets/meditations/sila/02-vosstanovlenie.webp"],["https://raw.githubusercontent.com/olgalightclub/olgalightclub.github.io/6903abab12d338deb433b1da6617ec2ac78702eb/assets/meditations/sila/03-vozvrat-energii.webp","/assets/meditations/sila/03-vozvrat-energii.webp"],["https://raw.githubusercontent.com/olgalightclub/olgalightclub.github.io/6903abab12d338deb433b1da6617ec2ac78702eb/assets/meditations/sila/04-osvobozhdenie-ot-strahov.webp","/assets/meditations/sila/04-osvobozhdenie-ot-strahov.webp"],["https://raw.githubusercontent.com/olgalightclub/olgalightclub.github.io/6903abab12d338deb433b1da6617ec2ac78702eb/assets/meditations/sila/05-vnutrenniy-rebenok.webp","/assets/meditations/sila/05-vnutrenniy-rebenok.webp"],["https://raw.githubusercontent.com/olgalightclub/olgalightclub.github.io/6903abab12d338deb433b1da6617ec2ac78702eb/assets/meditations/sila/06-sila-ulybki.webp","/assets/meditations/sila/06-sila-ulybki.webp"]]);
+
 function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -151,7 +154,7 @@ async function main() {
     const pv = (p.product_assets ?? []).filter((a) => a.is_preview && a.kind === "audio").sort((a, b) => a.sort - b.sort)[0];
     const items = (p.product_bundle_items ?? []).sort((a, b) => a.sort - b.sort).map((i) => i.products?.title).filter(Boolean);
     return h("article", { class: "card med", id: p.slug },
-      p.cover_url ? h("img", { class: "cover", src: p.cover_url, alt: "", loading: "lazy" }) : null,
+      p.cover_url ? h("img", { class: "cover", src: SILA_LOCAL_COVERS.get(p.cover_url) ?? p.cover_url, alt: "", loading: "lazy" }) : null,
       h("div", { class: "med-body" },
         h("h3", { class: p.id === FIRST_PRACTICE && p.cover_url ? "sr-only" : "title" }, p.title),
         p.subtitle ? h("p", { class: "muted" }, p.subtitle) : null,
