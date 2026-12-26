@@ -6,10 +6,17 @@ const PROTECTED_PRODUCTS = Object.freeze({
   [FIRST_PRACTICE]: SLUG,
   "cd78bca8-b8c7-4a90-bcec-4ef385265cfb": "tochka-razvorota",
   "85c22234-4ed5-4c0e-874a-1dba1ad2e867": "volshebnoe-zerkalo",
+  "267257b7-d6cd-48eb-a568-258e34fcc816": "course-sila-1-osoznavanie-tela",
+  "57eaedf7-18a3-47ac-8648-e05aadb71988": "sila-02-vosstanovlenie",
+  "d043688a-095b-4888-aa93-075ee58e667c": "sila-03-vozvrat-energii",
+  "c0f85936-9c91-4066-8790-d9236491f6b1": "sila-04-osvobozhdenie-ot-strahov",
+  "016e58a4-f37c-4c61-96ef-513bbd28535c": "course-sila-5-vnutrenniy-rebenok",
+  "c44c2163-8970-4398-b2f0-28d3f16892f8": "sila-06-sila-ulybki",
 });
 export const protectedSlug = (id) => Object.hasOwn(PROTECTED_PRODUCTS, id) ? PROTECTED_PRODUCTS[id] : null;
 export const protectedProduct = (slug) => Object.keys(PROTECTED_PRODUCTS).find(id => PROTECTED_PRODUCTS[id] === slug) ?? null;
-export const previewUrl = (id) => id === FIRST_PRACTICE ? `${AUDIO_ORIGIN}/preview/${SLUG}` : null;
+const WORKER_PREVIEWS = new Set([FIRST_PRACTICE, "267257b7-d6cd-48eb-a568-258e34fcc816", "57eaedf7-18a3-47ac-8648-e05aadb71988", "d043688a-095b-4888-aa93-075ee58e667c", "c0f85936-9c91-4066-8790-d9236491f6b1", "016e58a4-f37c-4c61-96ef-513bbd28535c", "c44c2163-8970-4398-b2f0-28d3f16892f8"]);
+export const previewUrl = (id) => WORKER_PREVIEWS.has(id) ? `${AUDIO_ORIGIN}/preview/${protectedSlug(id)}` : null;
 
 // The native audio element receives only a short-lived media ticket, never a Supabase JWT.
 // Returns a disposer so logout/navigation cannot leave an entitled recording playing.
