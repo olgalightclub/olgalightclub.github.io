@@ -23,7 +23,7 @@ const PROTECTED_PRODUCTS = Object.freeze({
 });
 export const protectedSlug = (id) => Object.hasOwn(PROTECTED_PRODUCTS, id) ? PROTECTED_PRODUCTS[id] : null;
 export const protectedProduct = (slug) => Object.keys(PROTECTED_PRODUCTS).find(id => PROTECTED_PRODUCTS[id] === slug) ?? null;
-const WORKER_PREVIEWS = new Set([FIRST_PRACTICE, "267257b7-d6cd-48eb-a568-258e34fcc816", "016e58a4-f37c-4c61-96ef-513bbd28535c", "7356fabe-e899-4059-8dbf-1757b19966b7"]);
+const WORKER_PREVIEWS = new Set([FIRST_PRACTICE, "267257b7-d6cd-48eb-a568-258e34fcc816", "016e58a4-f37c-4c61-96ef-513bbd28535c", "7356fabe-e899-4059-8dbf-1757b19966b7", "57eaedf7-18a3-47ac-8648-e05aadb71988", "d043688a-095b-4888-aa93-075ee58e667c", "c0f85936-9c91-4066-8790-d9236491f6b1", "c44c2163-8970-4398-b2f0-28d3f16892f8", "0ec8453d-f960-4d45-8906-777144620068", "948ec23f-1bf9-4d01-bc00-7fd33006b5db", "b8c8d633-afad-4135-a141-4a327c76c8d7", "ff361ff6-7517-428f-8819-20790b3a9d31", "0f30046b-dcdc-4ab8-8274-9635a9903ec1", "7371576f-6484-4395-bde3-8801fda0a915", "5c52a9f4-6675-46b4-8c35-cd68202300e9"]);
 export const previewUrl = (id) => WORKER_PREVIEWS.has(id) ? `${AUDIO_ORIGIN}/preview/${protectedSlug(id)}` : null;
 
 // The native audio element receives only a short-lived media ticket, never a Supabase JWT.
