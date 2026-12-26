@@ -22,7 +22,7 @@ h2 { font-size: 21px; margin: 32px 0 12px; }
 .item .ph { width: 100%; aspect-ratio: 1; border-radius: 12px; background: var(--lavender); }
 .item h3 { margin: 0; font-size: 18px; }
 label { display: block; font-weight: 600; margin: 12px 0 6px; }
-input[type=email], input[type=text] { width: 100%; padding: 12px 14px; font-size: 17px;
+input[type=email], input[type=text], input[type=password] { width: 100%; padding: 12px 14px; font-size: 17px;
   border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .btn { display: inline-block; border: 0; border-radius: 24px; padding: 12px 22px; font-size: 16px;
   cursor: pointer; background: var(--orange); color: #fff; text-decoration: none; }
@@ -130,3 +130,4 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .hint { line-height: 1.5; }
 
 .signup-consent{display:flex;align-items:flex-start;gap:12px;line-height:1.5;margin:16px 0;font-size:14px}.signup-consent input{width:20px;height:20px;flex:none;margin:2px 0;accent-color:#0b8c87}.sub-nav button.link{cursor:pointer}
+

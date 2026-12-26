@@ -174,3 +174,9 @@ Owner approved enabling Tribute without a real test charge after provider-signed
 Added a third announcement card on Russian and English homepages linking directly to /library/, with the existing practice illustration, a dedicated slide selector and a scoped lavender background. Copy reflects the current catalog of three open practices and three paid previews. Existing event cards, routes, scripts, payments, consent and the two-second slideshow interval are unchanged. Updated the announcements-tab summary to include practices.
 Validation: exact change allowlist and catalog/asset checks passed. Local Chromium smoke test could not launch in this execution environment; production browser verification follows deployment. No purchase or subscription submitted.
 Rollback: revert this PR; base 7a1828f4b1489b6b56bbe82398e1e2d3faa4e09b.
+
+
+## 25 December 2026: cabinet authentication feedback
+Bound auth HTTP requests to 20 seconds while preserving caller cancellation and request headers. Signup/signin/code forms now show an immediate busy state, visible actionable errors near the submit button and a dedicated email-confirmation step after a successful unconfirmed signup. Password inputs receive the same accessible sizing as name/email. Bumped page asset versions. No account, password, auth policy, database, consent or purchase-access changes.
+Validation: real vendored Supabase SDK with mocked success, network error, rate limit and aborted timeout passed; duplicate pending submissions suppressed and signup metadata unchanged. Syntax and scoped static checks passed. No live registrations, emails or subscriptions submitted. Actual mailbox delivery and the reported client's account state were not verified; frontend repairs do not prove delivery.
+Rollback: revert this PR to 6903abab12d338deb433b1da6617ec2ac78702eb.
