@@ -10,3 +10,6 @@
 .signup-consent{display:flex;align-items:flex-start;gap:10px;margin:20px 0;font-size:14px}.signup-consent input{width:20px;height:20px;flex:none;margin:2px 0;accent-color:#0b8c87}#course-lessons{margin-top:30px}.lesson{margin:12px 0;white-space:pre-line}.lesson .ghost{display:inline-block;margin:8px 8px 0 0;text-decoration:none}
 
 .course-cover{display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;margin-bottom:15px}
+
+/* Readable supporting copy in the club dashboard. */
+.card p,.hero p,.note,.lead,.lesson p{font-size:17px;line-height:1.7}.article-body{font-size:18px;line-height:1.8}.type,.eyebrow{font-size:13px}.side button,.pill,.ghost,.btn{font-size:15px}
