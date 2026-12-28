@@ -186,3 +186,9 @@ Rollback: revert this PR to 6903abab12d338deb433b1da6617ec2ac78702eb.
 Published the owner-approved forecast announcement on Marina's profile: 2027 navigation, existing portrait, highlighted 7 January deadline with clock icon and exact owner-supplied Acuity product URL (2360274). Preserved modeling landing, about, guide and lesson routes; removed the expired 19 December invitation from this profile. Homepage Marina card links to the forecast while retaining modeling and about. Scoped CSS provides stacked mobile layout and readable controls.
 Validation: scoped static checks and diff whitespace passed; protected production files unchanged. Browser Acuity page displays Marina's annual Tarot forecast at $100, text delivery without appointment scheduling. No purchase or customer data submitted. Legacy full static checks retain baseline library-anchor/hash failures; local browser script cannot launch because Chromium binary is absent. Live render and CTA verification follows deployment.
 Rollback: revert this release PR to base 0c767d53084d8193079cbc9710185673edc7e5b6.
+
+
+## 27 December 2026: replace completed workshop announcement
+Replaced the expired 19 December modeling announcement on both homepages with Marina's personal 2027 Tarot forecast. A large orange clock notice emphasizes booking only until 7 January 2027. CTA routes to /marina-profile.html#forecast; order remains on Marina's page using the verified Acuity link. Retained the other announcement slides, two-second interval, motion controls and workshop archive. English copy identifies the Russian-language product.
+Validation: scoped card/link/deadline checks, no unrelated changes, protected-file preservation and whitespace pass. Legacy static baseline/library-anchor failures and missing local Chromium remain; live verification follows deployment. No transactions or subscriptions submitted.
+Rollback: revert this PR to 1f01b77619c1caec8210b80c9aa1e9fec7c358a6.
