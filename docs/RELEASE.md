@@ -181,8 +181,26 @@ Bound auth HTTP requests to 20 seconds while preserving caller cancellation and 
 Validation: real vendored Supabase SDK with mocked success, network error, rate limit and aborted timeout passed; duplicate pending submissions suppressed and signup metadata unchanged. Syntax and scoped static checks passed. No live registrations, emails or subscriptions submitted. Actual mailbox delivery and the reported client's account state were not verified; frontend repairs do not prove delivery.
 Rollback: revert this PR to 6903abab12d338deb433b1da6617ec2ac78702eb.
 
+
+## 27 December 2026: Marina annual Tarot forecast
+Published the owner-approved forecast announcement on Marina's profile: 2027 navigation, existing portrait, highlighted 7 January deadline with clock icon and exact owner-supplied Acuity product URL (2360274). Preserved modeling landing, about, guide and lesson routes; removed the expired 19 December invitation from this profile. Homepage Marina card links to the forecast while retaining modeling and about. Scoped CSS provides stacked mobile layout and readable controls.
+Validation: scoped static checks and diff whitespace passed; protected production files unchanged. Browser Acuity page displays Marina's annual Tarot forecast at $100, text delivery without appointment scheduling. No purchase or customer data submitted. Legacy full static checks retain baseline library-anchor/hash failures; local browser script cannot launch because Chromium binary is absent. Live render and CTA verification follows deployment.
+Rollback: revert this release PR to base 0c767d53084d8193079cbc9710185673edc7e5b6.
+
+
+## 27 December 2026: replace completed workshop announcement
+Replaced the expired 19 December modeling announcement on both homepages with Marina's personal 2027 Tarot forecast. A large orange clock notice emphasizes booking only until 7 January 2027. CTA routes to /marina-profile.html#forecast; order remains on Marina's page using the verified Acuity link. Retained the other announcement slides, two-second interval, motion controls and workshop archive. English copy identifies the Russian-language product.
+Validation: scoped card/link/deadline checks, no unrelated changes, protected-file preservation and whitespace pass. Legacy static baseline/library-anchor failures and missing local Chromium remain; live verification follows deployment. No transactions or subscriptions submitted.
+Rollback: revert this PR to 1f01b77619c1caec8210b80c9aa1e9fec7c358a6.
+
+
 ## 26 December 2026: Mighty course image copies (branch)
 
 Eight 128×128 AVIF space logos observed in Mighty Space Branding were saved to `assets/club/covers/` under the matching Supabase course slugs. The closed club's course cards now render these local assets. The images are course logos, not slide presentations or lesson thumbnails. No course status or access record was changed.
 
 Validation: each AVIF decoded as 128×128; `node --check account/club/club.js` passed. Full `scripts/check-site.py` did not complete from the GitHub ZIP because it requires the repository's Git history (`origin/main` and the baseline commit). `scripts/check-browser.cjs` could not start Chromium in this environment (`/usr/lib/chromium/chromium` missing). The image rendering in an authenticated course card remains unverified; do not claim production display. Publish only after browser and access checks. Rollback: revert commit `6a239f8d85f3f2cc23c9bc9c695f72158df933ad` (or the eventual merge).
+
+
+## 30 December 2026: January club interface
+
+The club entry link keeps the join parameter. The dashboard links to practice and article filters, offers a local journal download, and distinguishes common and personal codes. The calendar and Telegram chat remain pending. Chromium tests with fixture data passed at 390, 768, 1024 and 1440 pixels. Real signed-in testing remains outstanding. No course or access records were published. The database now scopes lesson reads to the matching course and grants only the necessary course columns to authenticated readers under RLS.
